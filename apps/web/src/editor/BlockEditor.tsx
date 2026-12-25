@@ -1,6 +1,7 @@
+import { changeText } from "@coherent/protocol";
 import { useEffect, useRef } from "react";
 import type * as Y from "yjs";
-import { findTextChange, moveCursor } from "./textChange.ts";
+import { moveCursor } from "./textChange.ts";
 
 type Props = {
   label: string;
@@ -31,21 +32,12 @@ export function BlockEditor({ label, text, isHeading, onFocus }: Props) {
     return () => text.unobserve(showRemoteEdit);
   }, [text]);
 
-  // Put what this person typed into the document.
-  function saveTyping(typed: string) {
-    const change = findTextChange(text.toString(), typed);
-    text.doc?.transact(() => {
-      text.delete(change.index, change.deleteCount);
-      text.insert(change.index, change.insert);
-    });
-  }
-
   return (
     <textarea
       ref={input}
       aria-label={label}
       defaultValue={text.toString()}
-      onChange={(event) => saveTyping(event.target.value)}
+      onChange={(event) => changeText(text, event.target.value)}
       onFocus={onFocus}
       rows={1}
       placeholder="Write something…"

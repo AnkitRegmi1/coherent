@@ -43,7 +43,7 @@ export function AiPanel({ blocks, selected, connected, suggestion }: Props) {
 
   return (
     <div className="rounded-2xl border border-line bg-paper p-5 text-sm">
-      {state.step === "writing" && (
+      {(state.step === "writing" || state.step === "accepted") && (
         <>
           <h2 className="font-display text-xl font-semibold">What do you need?</h2>
           {selected ? (
@@ -119,7 +119,7 @@ export function AiPanel({ blocks, selected, connected, suggestion }: Props) {
         </>
       )}
 
-      {(state.step === "ready" || state.step === "checked") && (
+      {(state.step === "ready" || state.step === "blocked") && (
         <>
           <h2 className="font-display text-xl font-semibold">What the AI read</h2>
           <ul className="mt-2 divide-y divide-line">

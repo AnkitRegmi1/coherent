@@ -33,14 +33,14 @@ function report(status: Status, state: SuggestionState): Report {
         details: [`I noted the ${count === 1 ? "paragraph" : `${count} paragraphs`} the AI read.`],
       };
     }
-    case "checked":
-      return state.decision.safe
-        ? { mood: "ready", title: "Safe to accept.", details: ["It still matches the facts it used."] }
-        : {
-            mood: "alarm",
-            title: "Hold on, this is out of date.",
-            details: state.decision.conflicts.map(describeConflict),
-          };
+    case "blocked":
+      return {
+        mood: "alarm",
+        title: "Hold on, this is out of date.",
+        details: state.conflicts.map(describeConflict),
+      };
+    case "accepted":
+      return { mood: "calm", title: "Done. It’s in your document.", details: ["The facts it used hadn’t changed."] };
   }
 }
 

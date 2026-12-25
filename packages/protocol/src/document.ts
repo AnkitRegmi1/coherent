@@ -1,5 +1,6 @@
 import type { BlockKind, BlockSnapshot } from "@coherent/core/model";
 import * as Y from "yjs";
+import { findTextChange } from "./textChange.ts";
 
 /** Block IDs in page order. */
 export function getBlockOrder(doc: Y.Doc): Y.Array<string> {
@@ -35,6 +36,17 @@ export function addBlock(doc: Y.Doc, { id, kind, text }: BlockSnapshot): void {
 
 export function setBlockKind(doc: Y.Doc, id: string, kind: BlockKind): void {
   getBlocks(doc).get(id)?.set("kind", kind);
+}
+
+/** Replaces only the differing range, so concurrent edits survive. */
+export function changeText(text: Y.Text, newText: string): void {
+  const change = findTextChange(text.toString(), newText);
+  const edit = () => {
+    text.delete(change.index, change.deleteCount);
+    text.insert(change.index, change.insert);
+  };
+  if (text.doc) text.doc.transact(edit);
+  else edit();
 }
 
 /** Server only: seeding on each client would duplicate the content. */

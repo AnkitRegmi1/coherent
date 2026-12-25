@@ -1,5 +1,6 @@
 import type {
   CreateProposalRequest,
+  MergeConflict,
   MergeDecision,
   Proposal,
 } from "@coherent/protocol";
@@ -32,11 +33,12 @@ export type SuggestionState =
       problem?: string;
     }
   | {
-      step: "checked";
+      step: "blocked";
       request: CreateProposalRequest;
       proposal: Proposal;
-      decision: MergeDecision;
-    };
+      conflicts: readonly MergeConflict[];
+    }
+  | { step: "accepted" };
 
 export function useSuggestion(documentId: string) {
   const [state, setState] = useState<SuggestionState>({ step: "writing" });
@@ -56,10 +58,15 @@ export function useSuggestion(documentId: string) {
     try {
       // Both 200 and 409 return a decision.
       const answer = await post(`/api/proposals/${proposal.id}/accept`, undefined, 409);
-      setState({ step: "checked", request, proposal, decision: answer as MergeDecision });
+      const decision = answer as MergeDecision;
+      setState(
+        decision.safe
+          ? { step: "accepted" }
+          : { step: "blocked", request, proposal, conflicts: decision.conflicts },
+      );
     } catch (error) {
       console.error(error);
-      setState({ step: "ready", request, proposal, problem: "I couldn’t check that." });
+      setState({ step: "ready", request, proposal, problem: "I couldn’t accept that." });
     }
   }
 

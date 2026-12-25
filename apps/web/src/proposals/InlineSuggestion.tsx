@@ -3,14 +3,14 @@ import { textDiff } from "./textDiff.ts";
 import type { Suggestion, SuggestionState } from "./useSuggestion.ts";
 
 type Props = {
-  state: Extract<SuggestionState, { step: "ready" | "checked" }>;
+  state: Extract<SuggestionState, { step: "ready" | "blocked" }>;
   connected: boolean;
   suggestion: Suggestion;
 };
 
 export function InlineSuggestion({ state, connected, suggestion }: Props) {
   const { request, proposal } = state;
-  const blocked = state.step === "checked" && !state.decision.safe;
+  const blocked = state.step === "blocked";
   const before = proposal.writeSet[0]?.textAtRead ?? "";
   const after = proposal.operations[0]?.newText ?? "";
 
