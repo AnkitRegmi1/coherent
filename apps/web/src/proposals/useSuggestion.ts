@@ -141,7 +141,7 @@ export function useSuggestion(documentId: string, online: boolean, myName: strin
       });
     },
     choose,
-    cancel: () => setState({ step: "writing" }),
+    reset: () => setState({ step: "writing" }),
   };
 }
 

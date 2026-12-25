@@ -100,7 +100,7 @@ export function AiSettingsButton() {
         <form onSubmit={save}>
           <h2 className="font-display text-2xl font-semibold">Connect an AI</h2>
           <p className="mt-1 text-muted">
-            Use your own key. The service may charge you for each request, and it receives the paragraphs you ask about.
+            Use your own key. The service may charge you for each request, and it receives the paragraphs you choose, or the whole page when you check your facts.
           </p>
           <label className="mt-4 block">
             Service
@@ -140,7 +140,7 @@ export function AiSettingsButton() {
           </label>
           <datalist id="ai-models">{models.map((id) => <option key={id} value={id} />)}</datalist>
           <button type="button" disabled={busy !== undefined} onClick={() => void loadModels()} className="mt-2 font-semibold text-pine underline underline-offset-2">
-            {models.length > 0 ? `${models.length} models loaded. Load again` : "Load the list of models"}
+            {models.length > 0 ? `Loaded ${models.length}. Load again` : "Load the list of models"}
           </button>
           {problem && <p role="alert" className="mt-3 rounded-lg bg-removed-soft px-3 py-2 text-removed">{problem}</p>}
           <div className="mt-5 flex flex-wrap gap-2">

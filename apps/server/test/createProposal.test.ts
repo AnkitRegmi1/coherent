@@ -29,7 +29,7 @@ test("fingerprints every block the AI reads", async () => {
 
 test("fingerprints what the AI saw, even if someone types meanwhile", async () => {
   const slowAi: AiProvider = {
-    model: "test-ai",
+    ...createFakeAi(0),
     rewrite: async () => {
       setBlockText(doc, "requirements", "Launch date: March 15");
       return { text: "A new summary", reasons: [] };
@@ -56,7 +56,7 @@ test("refuses a block that does not exist", async () => {
 
 test("keeps only reasons that match the text and what the AI was given", async () => {
   const ai: AiProvider = {
-    model: "test-ai",
+    ...createFakeAi(0),
     rewrite: async () => ({
       text: "We launch on March 1.",
       reasons: [

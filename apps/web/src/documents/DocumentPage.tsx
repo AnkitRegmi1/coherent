@@ -19,6 +19,7 @@ import { Lookout } from "../mascot/Lookout.tsx";
 import { AiPanel } from "../proposals/AiPanel.tsx";
 import { InlineSuggestion } from "../proposals/InlineSuggestion.tsx";
 import { threadMarks, type Mark } from "../proposals/threadMarks.ts";
+import { useFactCheck } from "../proposals/useFactCheck.ts";
 import { useSuggestion } from "../proposals/useSuggestion.ts";
 import { TEMPLATES, type Template } from "./templates.ts";
 import { TopBar } from "./TopBar.tsx";
@@ -74,6 +75,7 @@ export function DocumentPage({ info, myName, onRename }: Props) {
 
   const suggestion = useSuggestion(info.id, online, myName);
   const { state, choose } = suggestion;
+  const factCheck = useFactCheck(info.id, blocks);
   const [showHistory, setShowHistory] = useState(false);
   const isNew = online && blocks.length === 1 && blocks[0]?.text === "";
 
@@ -148,12 +150,12 @@ export function DocumentPage({ info, myName, onRename }: Props) {
       </main>
 
       <aside aria-label="AI" className="border-t border-line bg-ground px-4 pb-8 lg:overflow-y-auto lg:border-t-0 lg:border-l">
-        <Lookout status={status} state={state} />
+        <Lookout status={status} state={state} factCheck={factCheck.state} />
         {showHistory ? (
           <HistoryPanel documentId={info.id} saved={ready} onClose={() => setShowHistory(false)} />
         ) : (
           <>
-            <AiPanel blocks={blocks} selected={selected} ready={ready} suggestion={suggestion} />
+            <AiPanel blocks={blocks} selected={selected} ready={ready} suggestion={suggestion} factCheck={factCheck} />
             <button onClick={() => setShowHistory(true)} className={`mt-3 w-full text-sm ${SECONDARY}`}>
               See history
             </button>

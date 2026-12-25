@@ -1,11 +1,32 @@
 import type { Status } from "../collaboration/connection.ts";
 import { describeConflict } from "../proposals/describeConflict.ts";
+import type { FactCheckState } from "../proposals/useFactCheck.ts";
 import type { SuggestionState } from "../proposals/useSuggestion.ts";
 import { Tally, type Mood } from "./Tally.tsx";
 
 type Report = { mood: Mood; title: string; details?: string[] };
 
-function report(status: Status, state: SuggestionState): Report {
+function reportFacts(factCheck: FactCheckState): Report {
+  switch (factCheck.step) {
+    case "idle":
+      return { mood: "calm", title: "All clear.", details: ["I’ll keep an eye on your facts."] };
+    case "checking":
+      return { mood: "thinking", title: "I’m reading the page.", details: ["Looking for places that disagree."] };
+    case "failed":
+      return { mood: "calm", title: "I couldn’t check the page.", details: [factCheck.problem] };
+    case "done": {
+      const count = factCheck.problems.length;
+      if (count === 0) return { mood: "calm", title: "Everything agrees.", details: ["I found nothing that disagrees."] };
+      return {
+        mood: "alarm",
+        title: count === 1 ? "I found 1 place that disagrees." : `I found ${count} places that disagree.`,
+        details: ["Choose which paragraph to fix."],
+      };
+    }
+  }
+}
+
+function report(status: Status, state: SuggestionState, factCheck: FactCheckState): Report {
   if (status === "offline") {
     return {
       mood: "away",
@@ -15,7 +36,7 @@ function report(status: Status, state: SuggestionState): Report {
   }
   switch (state.step) {
     case "writing":
-      return { mood: "calm", title: "All clear.", details: ["I’ll keep an eye on your facts."] };
+      return reportFacts(factCheck);
     case "choosing":
       return { mood: "ready", title: "What should change?", details: ["Click paragraphs to give the AI facts."] };
     case "thinking":
@@ -44,9 +65,10 @@ function report(status: Status, state: SuggestionState): Report {
   }
 }
 
-/** Tally, standing on the panel and saying what is going on. */
-export function Lookout({ status, state }: { status: Status; state: SuggestionState }) {
-  const { mood, title, details = [] } = report(status, state);
+type Props = { status: Status; state: SuggestionState; factCheck: FactCheckState };
+
+export function Lookout({ status, state, factCheck }: Props) {
+  const { mood, title, details = [] } = report(status, state, factCheck);
   return (
     <div className="flex items-end gap-1 pr-2 pt-5">
       <Tally mood={mood} />

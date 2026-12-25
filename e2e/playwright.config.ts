@@ -6,7 +6,10 @@ import { join } from "node:path";
 const PORT = 3099;
 
 export default defineConfig({
-  testMatch: "*.e2e.ts",
+  projects: [
+    { name: "app", testMatch: "*.e2e.ts", testIgnore: "ai.e2e.ts" },
+    { name: "ai", testMatch: "ai.e2e.ts", dependencies: ["app"] },
+  ],
   timeout: 20_000,
   expect: { timeout: 5_000 },
   fullyParallel: true,

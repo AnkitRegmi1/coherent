@@ -1,6 +1,7 @@
-import { AcceptRequest, CreateProposalRequest, toBase64 } from "@coherent/protocol";
+import { AcceptRequest, CreateProposalRequest, readBlocks, toBase64 } from "@coherent/protocol";
 import { Router } from "express";
 import * as Y from "yjs";
+import { checkFacts } from "../ai/checkFacts.ts";
 import type { AiProvider } from "../ai/provider.ts";
 import { sendAiError } from "../ai/routes.ts";
 import type { Storage } from "../persistence/journal.ts";
@@ -46,6 +47,19 @@ export function proposalRoutes(
         response.status(404).json({ error: "UNKNOWN_BLOCK" });
         return;
       }
+      sendAiError(response, error);
+    }
+  });
+
+  router.post("/documents/:id/check", async (request, response) => {
+    const room = rooms.get(request.params.id);
+    if (!room) {
+      response.status(404).json({ error: "UNKNOWN_DOCUMENT" });
+      return;
+    }
+    try {
+      response.json(await checkFacts(readBlocks(room.doc), getAi()));
+    } catch (error) {
       sendAiError(response, error);
     }
   });

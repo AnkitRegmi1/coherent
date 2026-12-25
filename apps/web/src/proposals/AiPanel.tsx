@@ -3,6 +3,8 @@ import type { Reason } from "@coherent/protocol";
 import { useState, type FormEvent } from "react";
 import { blockName } from "../blockName.ts";
 import { PRIMARY, SECONDARY } from "../buttonStyles.ts";
+import { FactCheckSection } from "./FactCheckSection.tsx";
+import type { FactCheck } from "./useFactCheck.ts";
 import type { Suggestion } from "./useSuggestion.ts";
 
 const READY_MADE = [
@@ -20,9 +22,10 @@ type Props = {
   /** Online, with every edit saved. */
   ready: boolean;
   suggestion: Suggestion;
+  factCheck: FactCheck;
 };
 
-export function AiPanel({ blocks, selected, ready, suggestion }: Props) {
+export function AiPanel({ blocks, selected, ready, suggestion, factCheck }: Props) {
   const { state } = suggestion;
   // Held here so they survive "Change the request".
   const [readyMade, setReadyMade] = useState(READY_MADE[0]!);
@@ -59,6 +62,7 @@ export function AiPanel({ blocks, selected, ready, suggestion }: Props) {
           ) : (
             <p className="mt-2 text-muted">Click a paragraph to rewrite it with AI.</p>
           )}
+          <FactCheckSection factCheck={factCheck} ready={ready} suggestion={suggestion} />
         </>
       )}
 
@@ -98,7 +102,7 @@ export function AiPanel({ blocks, selected, ready, suggestion }: Props) {
           </p>
           <div className="mt-4 flex gap-2">
             <button disabled={!ready} className={PRIMARY}>Ask AI</button>
-            <button type="button" onClick={suggestion.cancel} className={SECONDARY}>Cancel</button>
+            <button type="button" onClick={suggestion.reset} className={SECONDARY}>Cancel</button>
           </div>
         </form>
       )}
@@ -117,7 +121,7 @@ export function AiPanel({ blocks, selected, ready, suggestion }: Props) {
             <button disabled={!ready} onClick={() => void suggestion.ask(state.request)} className={PRIMARY}>
               Try again
             </button>
-            <button onClick={suggestion.cancel} className={SECONDARY}>Cancel</button>
+            <button onClick={suggestion.reset} className={SECONDARY}>Cancel</button>
           </div>
         </>
       )}
