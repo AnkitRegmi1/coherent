@@ -80,7 +80,7 @@ function rebuildDocument(id: string, journal: Journal): Y.Doc {
     else addBlock(doc, { id: randomUUID(), kind: "paragraph", text: "" });
     journal.append(Y.encodeStateAsUpdate(doc));
   } else {
-    for (const edit of savedEdits) Y.applyUpdate(doc, edit);
+    for (const { edit } of savedEdits) Y.applyUpdate(doc, edit);
     const before = Y.encodeStateVector(doc);
     if (upgradeDocument(doc)) journal.append(Y.encodeStateAsUpdate(doc, before));
   }

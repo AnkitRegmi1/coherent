@@ -9,10 +9,12 @@ import {
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import * as Y from "yjs";
+import { SECONDARY } from "../buttonStyles.ts";
 import { connect, type Status } from "../collaboration/connection.ts";
 import { usePeople } from "../collaboration/usePeople.ts";
 import type { BlockMarks } from "../editor/blockMarks.ts";
 import { Editor, type Cursor, type EditorCommands } from "../editor/Editor.tsx";
+import { HistoryPanel } from "../history/HistoryPanel.tsx";
 import { Lookout } from "../mascot/Lookout.tsx";
 import { AiPanel } from "../proposals/AiPanel.tsx";
 import { InlineSuggestion } from "../proposals/InlineSuggestion.tsx";
@@ -70,8 +72,9 @@ export function DocumentPage({ info, myName, onRename }: Props) {
   const [commands, setCommands] = useState<EditorCommands>();
   const selected = blocks.find((block) => block.id === cursor?.blockId);
 
-  const suggestion = useSuggestion(info.id, online);
+  const suggestion = useSuggestion(info.id, online, myName);
   const { state, choose } = suggestion;
+  const [showHistory, setShowHistory] = useState(false);
   const isNew = online && blocks.length === 1 && blocks[0]?.text === "";
 
   // The editor puts this element under a block, and React fills it.
@@ -146,7 +149,16 @@ export function DocumentPage({ info, myName, onRename }: Props) {
 
       <aside aria-label="AI" className="border-t border-line bg-ground px-4 pb-8 lg:overflow-y-auto lg:border-t-0 lg:border-l">
         <Lookout status={status} state={state} />
-        <AiPanel blocks={blocks} selected={selected} ready={ready} suggestion={suggestion} />
+        {showHistory ? (
+          <HistoryPanel documentId={info.id} saved={ready} onClose={() => setShowHistory(false)} />
+        ) : (
+          <>
+            <AiPanel blocks={blocks} selected={selected} ready={ready} suggestion={suggestion} />
+            <button onClick={() => setShowHistory(true)} className={`mt-3 w-full text-sm ${SECONDARY}`}>
+              See history
+            </button>
+          </>
+        )}
       </aside>
     </>
   );

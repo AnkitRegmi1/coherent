@@ -1,4 +1,4 @@
-import { CreateProposalRequest, toBase64 } from "@coherent/protocol";
+import { AcceptRequest, CreateProposalRequest, toBase64 } from "@coherent/protocol";
 import { Router } from "express";
 import * as Y from "yjs";
 import type { AiProvider } from "../ai/provider.ts";
@@ -51,6 +51,11 @@ export function proposalRoutes(
   });
 
   router.post("/proposals/:id/accept", (request, response) => {
+    const body = AcceptRequest.safeParse(request.body);
+    if (!body.success) {
+      response.status(400).json({ error: "INVALID_REQUEST" });
+      return;
+    }
     const proposal = proposals.get(request.params.id);
     const room = proposal && rooms.get(proposal.documentId);
     if (!proposal || !room) {
@@ -67,7 +72,7 @@ export function proposalRoutes(
     const edit = createMergeEdit(proposal, room.doc);
     // Persist both, or neither, before anyone sees the change.
     storage.transaction(() => {
-      room.journal.append(edit);
+      room.journal.append(edit, body.data.approvedBy, proposal.id);
       proposals.setStatus(proposal.id, "merged");
     });
     Y.applyUpdate(room.doc, edit);

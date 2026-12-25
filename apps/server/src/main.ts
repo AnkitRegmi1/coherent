@@ -15,6 +15,7 @@ import {
 import * as Y from "yjs";
 import { createFakeAi } from "./ai/provider.ts";
 import { documentRoutes } from "./documents/routes.ts";
+import { historyRoutes } from "./history/routes.ts";
 import { openStorage } from "./persistence/journal.ts";
 import { proposalRoutes } from "./proposals/routes.ts";
 import { isTrusted } from "./security.ts";
@@ -41,6 +42,16 @@ function readMessage(data: RawData): ClientMessage | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** The name this window goes by. It is not checked: there is no sign-in yet. */
+function authorOf(window: WebSocket, room: Room): string | undefined {
+  const states = room.awareness.getStates();
+  for (const id of cursorsOf.get(window) ?? []) {
+    const name: unknown = states.get(id)?.["user"]?.name;
+    if (typeof name === "string") return name.trim().slice(0, 40) || undefined;
+  }
+  return undefined;
 }
 
 function handleMessage(window: WebSocket, message: ClientMessage) {
@@ -84,7 +95,7 @@ function handleMessage(window: WebSocket, message: ClientMessage) {
   const edit = fromBase64(message.update);
   Y.decodeUpdate(edit); // Throws if the update is malformed.
 
-  journal.append(edit);
+  journal.append(edit, authorOf(window, room));
   send(window, { type: "SAVED", id: message.id });
 
   Y.applyUpdate(doc, edit);
@@ -103,6 +114,7 @@ app.use((request, response, next) => {
 });
 app.use(express.json());
 app.use("/api", documentRoutes(storage));
+app.use("/api", historyRoutes(storage));
 app.use("/api", proposalRoutes(rooms, storage, createFakeAi()));
 // The built page, if there is one. During development Vite serves it instead.
 app.use(express.static(WEB_FILES));

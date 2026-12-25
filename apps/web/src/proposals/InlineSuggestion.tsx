@@ -1,6 +1,6 @@
 import type { Proposal } from "@coherent/protocol";
 import { PRIMARY, SECONDARY } from "../buttonStyles.ts";
-import { textDiff } from "./textDiff.ts";
+import { TextDiff } from "./TextDiff.tsx";
 import type { Suggestion } from "./useSuggestion.ts";
 
 type Props = {
@@ -20,16 +20,7 @@ export function InlineSuggestion({ proposal, blocked, ready, suggestion }: Props
       className={`relative mt-1 mb-4 ml-7 font-sans rounded-2xl border bg-paper px-5 py-4 shadow-lg shadow-pine/10 ${blocked ? "border-marigold" : "border-line"}`}
     >
       <p className="mb-4 text-[17px] leading-relaxed whitespace-pre-wrap wrap-anywhere">
-        {textDiff(before, after).map(({ kind, text }, index) => {
-          switch (kind) {
-            case "added":
-              return <ins key={index} className="rounded-sm bg-clear-soft text-[#155c3f] no-underline">{text}</ins>;
-            case "removed":
-              return <del key={index} className="rounded-sm bg-removed-soft text-removed">{text}</del>;
-            case "same":
-              return <span key={index}>{text}</span>;
-          }
-        })}
+        <TextDiff before={before} after={after} />
       </p>
       <div className="flex flex-wrap gap-2">
         {blocked ? (

@@ -51,7 +51,7 @@ function requestAgain(proposal: Proposal): CreateProposalRequest {
   };
 }
 
-export function useSuggestion(documentId: string, online: boolean) {
+export function useSuggestion(documentId: string, online: boolean, myName: string) {
   const [state, setState] = useState<SuggestionState>({ step: "writing" });
 
   // Pick up a suggestion that was still waiting for an answer.
@@ -85,7 +85,7 @@ export function useSuggestion(documentId: string, online: boolean) {
   async function accept(proposal: Proposal) {
     try {
       // Both 200 and 409 return a decision.
-      const answer = await post(`/api/proposals/${proposal.id}/accept`, undefined, 409);
+      const answer = await post(`/api/proposals/${proposal.id}/accept`, { approvedBy: myName }, 409);
       const decision = answer as MergeDecision;
       setState(
         decision.safe

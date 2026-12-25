@@ -12,6 +12,11 @@ export const CreateProposalRequest = z.object({
 });
 export type CreateProposalRequest = z.infer<typeof CreateProposalRequest>;
 
+/** Sent with "Accept". */
+export const AcceptRequest = z.object({
+  approvedBy: z.string().trim().min(1).max(40),
+});
+
 /** An AI suggestion. It is not part of the document until accepted. */
 export type Proposal = ProposalForValidation & {
   readonly id: string;

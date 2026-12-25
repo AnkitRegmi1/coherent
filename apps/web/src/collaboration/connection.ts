@@ -70,10 +70,10 @@ export function connect(doc: Y.Doc, documentId: string): Connection {
         Y.applyUpdate(doc, fromBase64(message.update), "server");
         joined = true;
         wait = 500;
+        sendAwareness([doc.clientID]); // First, so edits are saved under our name.
         const onServer = Y.decodeSnapshot(fromBase64(message.snapshot));
         if (Y.equalSnapshots(Y.snapshot(doc), onServer)) updateStatus("saved");
         else sendEdit(Y.encodeStateAsUpdate(doc, Y.encodeStateVector(onServer.sv)));
-        sendAwareness([doc.clientID]);
         return;
       }
       case "SERVER_UPDATE":

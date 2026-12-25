@@ -6,9 +6,19 @@ import { createProposalStore, type ProposalStore } from "./proposals.ts";
 
 /** Append-only log of Yjs updates for one document. */
 export type Journal = {
-  append: (edit: Uint8Array) => void;
+  append: (edit: Uint8Array, author?: string, proposalId?: string) => void;
   /** Every saved update, oldest first. */
-  readAll: () => Uint8Array[];
+  readAll: () => SavedEdit[];
+};
+
+export type SavedEdit = {
+  readonly revision: number;
+  readonly edit: Uint8Array;
+  /** Null for the first content and for edits saved before names were. */
+  readonly author: string | null;
+  /** The accepted suggestion this edit came from. */
+  readonly proposalId: string | null;
+  readonly savedAt: string;
 };
 
 export type Storage = {
@@ -36,12 +46,14 @@ export function openStorage(file: string): Storage {
   database.pragma("synchronous = FULL");
   prepareTables(database);
 
-  const insertEdit = database.prepare<[string, Uint8Array]>(
-    "INSERT INTO document_updates (doc_id, update_blob) VALUES (?, ?)",
+  const insertEdit = database.prepare<[string, Uint8Array, string | null, string | null]>(
+    "INSERT INTO document_updates (doc_id, update_blob, author, proposal_id) VALUES (?, ?, ?, ?)",
   );
-  const selectEdits = database.prepare<[string], { update_blob: Uint8Array }>(
-    "SELECT update_blob FROM document_updates WHERE doc_id = ? ORDER BY revision",
-  );
+  const selectEdits = database.prepare<[string], SavedEdit>(`
+    SELECT revision, update_blob AS edit, author, proposal_id AS proposalId,
+           strftime('%Y-%m-%dT%H:%M:%SZ', created_at) AS savedAt
+    FROM document_updates WHERE doc_id = ? ORDER BY revision
+  `);
   const selectDocuments = database.prepare<[], DocumentInfo>(
     "SELECT id, title FROM documents ORDER BY created_at, rowid",
   );
@@ -63,10 +75,10 @@ export function openStorage(file: string): Storage {
     },
     renameDocument: (id, title) => updateTitle.run(title, id).changes > 0,
     journalFor: (id) => ({
-      append: (edit) => {
-        insertEdit.run(id, edit);
+      append: (edit, author, proposalId) => {
+        insertEdit.run(id, edit, author ?? null, proposalId ?? null);
       },
-      readAll: () => selectEdits.all(id).map((row) => row.update_blob),
+      readAll: () => selectEdits.all(id),
     }),
     proposals: createProposalStore(database),
     transaction: (action) => database.transaction(action)(),
@@ -81,6 +93,7 @@ function prepareTables(database: Database.Database): void {
   const version = Number(database.pragma("user_version", { simple: true }));
   if (version < 1) addDocuments(database);
   if (version < 2) addProposals(database);
+  if (version < 3) addAuthors(database);
 }
 
 function addDocuments(database: Database.Database): void {
@@ -123,5 +136,15 @@ function addProposals(database: Database.Database): void {
       CREATE INDEX proposals_by_replaced ON proposals (replaces);
     `);
     database.pragma("user_version = 2");
+  })();
+}
+
+function addAuthors(database: Database.Database): void {
+  database.transaction(() => {
+    database.exec(`
+      ALTER TABLE document_updates ADD COLUMN author TEXT;
+      ALTER TABLE document_updates ADD COLUMN proposal_id TEXT REFERENCES proposals (id);
+    `);
+    database.pragma("user_version = 3");
   })();
 }

@@ -56,7 +56,7 @@ afterEach(async () => {
   rmSync(folder, { recursive: true, force: true });
 });
 
-async function post(path: string, body: unknown = {}) {
+async function post(path: string, body: unknown = { approvedBy: "Ankit" }) {
   const response = await fetch(address + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -124,7 +124,11 @@ test("if saving fails, nobody sees the change and it can be tried again", async 
   room.journal.append = () => {
     throw new Error("The disk is full");
   };
-  const failed = await fetch(`${address}/proposals/${proposal.id}/accept`, { method: "POST" });
+  const failed = await fetch(`${address}/proposals/${proposal.id}/accept`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ approvedBy: "Ankit" }),
+  });
   expect(failed.status).toBe(500);
   expect(summary()).toBe("The product launch is planned for spring.");
   expect(sent).toHaveLength(0);

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import * as Y from "yjs";
-import { FIRST_DOCUMENT, openStorage } from "../src/persistence/journal.ts";
+import { FIRST_DOCUMENT, openStorage, type SavedEdit } from "../src/persistence/journal.ts";
 import { createRooms } from "../src/rooms/rooms.ts";
 
 let folder: string;
@@ -18,15 +18,15 @@ afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 function saveText(append: (edit: Uint8Array) => void, text: string) {
   const doc = new Y.Doc();
-  doc.on("update", append);
+  doc.on("update", (edit: Uint8Array) => append(edit));
   for (const [index, letter] of [...text].entries()) {
     doc.getText("text").insert(index, letter);
   }
 }
 
-function rebuildText(edits: Uint8Array[]) {
+function rebuildText(edits: SavedEdit[]) {
   const doc = new Y.Doc();
-  for (const edit of edits) Y.applyUpdate(doc, edit);
+  for (const { edit } of edits) Y.applyUpdate(doc, edit);
   return doc.getText("text").toString();
 }
 

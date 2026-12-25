@@ -6,7 +6,7 @@ export type DiffPart = { kind: "same" | "added" | "removed"; text: string };
  * Marks what changed, word by word. When most of the text is new, that is
  * hard to read, so it shows all of the old text and then all of the new.
  */
-export function textDiff(before: string, after: string): DiffPart[] {
+export function findTextDiff(before: string, after: string): DiffPart[] {
   const parts = diffWordsWithSpace(before, after).map(
     (part): DiffPart => ({
       kind: part.added ? "added" : part.removed ? "removed" : "same",
