@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHash } from "node:crypto";
 import type { BlockFingerprint, BlockSnapshot } from "./model.ts";
 
 /**
@@ -6,11 +6,7 @@ import type { BlockFingerprint, BlockSnapshot } from "./model.ts";
  * of the three must change it. Property order must not matter.
  */
 export function fingerprint(block: BlockSnapshot): BlockFingerprint {
-  const content = JSON.stringify([block.id,block.kind, block.text])
+  const content = JSON.stringify([block.id, block.kind, block.text]);
   const hash = createHash("sha256").update(content).digest("hex");
-  return {
-    blockId: block.id,
-    textAtRead: block.text,
-    hash: hash,
-  }
+  return { blockId: block.id, textAtRead: block.text, hash };
 }

@@ -1,0 +1,35 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm --dir e2e exec playwright install --with-deps chromium
+      - run: pnpm e2e
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t coherent .
+      - run: docker run -d --name coherent -p 127.0.0.1:3001:3001 coherent
+      - run: curl --fail --retry 10 --retry-delay 1 --retry-all-errors http://localhost:3001/api/documents
+      - run: curl --fail http://localhost:3001/
