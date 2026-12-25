@@ -1,4 +1,4 @@
-import { getBlocks, seedDocument, type Proposal } from "@coherent/protocol";
+import { seedDocument, setBlockText, type Proposal } from "@coherent/protocol";
 import { beforeEach, expect, test } from "vitest";
 import * as Y from "yjs";
 import { createFakeAi } from "../src/ai/provider.ts";
@@ -17,17 +17,12 @@ beforeEach(async () => {
   });
 });
 
-function typeAtEnd(blockId: string, letters: string) {
-  const text = getBlocks(doc).get(blockId)?.get("text") as Y.Text;
-  text.insert(text.length, letters);
-}
-
 test("safe when nothing changed", () => {
   expect(checkProposal(proposal, "demo", doc)).toEqual({ safe: true });
 });
 
 test("not safe when someone changed the launch date", () => {
-  typeAtEnd("requirements", "5");
+  setBlockText(doc, "requirements", "Launch date: March 15");
   expect(checkProposal(proposal, "demo", doc)).toEqual({
     safe: false,
     conflicts: [
@@ -42,6 +37,6 @@ test("not safe when someone changed the launch date", () => {
 });
 
 test("still safe when only the notes changed", () => {
-  typeAtEnd("notes", " Almost done!");
+  setBlockText(doc, "notes", "Release notes are done.");
   expect(checkProposal(proposal, "demo", doc)).toEqual({ safe: true });
 });

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "corepack pnpm -r --parallel dev",
     "test": "corepack pnpm -r test",
+    "e2e": "corepack pnpm --dir e2e e2e",
     "typecheck": "corepack pnpm -r typecheck"
   }
 }

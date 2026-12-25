@@ -1,6 +1,7 @@
 packages:
   - "packages/*"
   - "apps/*"
+  - "e2e"
 # better-sqlite3 ships prebuilt binaries.
 ignoredBuiltDependencies:
   - better-sqlite3

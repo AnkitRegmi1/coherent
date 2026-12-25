@@ -1,11 +1,13 @@
 import {
   addBlock,
   seedDocument,
-  type Person,
+  toBase64,
+  upgradeDocument,
   type ServerMessage,
 } from "@coherent/protocol";
 import { randomUUID } from "node:crypto";
 import type { WebSocket } from "ws";
+import { Awareness, encodeAwarenessUpdate } from "y-protocols/awareness";
 import * as Y from "yjs";
 import {
   FIRST_DOCUMENT,
@@ -19,8 +21,14 @@ export type Room = {
   readonly doc: Y.Doc;
   readonly journal: Journal;
   readonly windows: Set<WebSocket>;
-  /** Presence per window, once announced. */
-  readonly people: Map<WebSocket, Person>;
+  /** Everyone's name and cursor. */
+  readonly awareness: Awareness;
+};
+
+export type AwarenessChange = {
+  added: number[];
+  updated: number[];
+  removed: number[];
 };
 
 export type Rooms = { get: (documentId: string) => Room | undefined };
@@ -43,13 +51,20 @@ export function createRooms(storage: Storage): Rooms {
       if (!storage.hasDocument(id)) return undefined;
 
       const journal = storage.journalFor(id);
+      const doc = rebuildDocument(id, journal);
       const room: Room = {
         id,
-        doc: rebuildDocument(id, journal),
+        doc,
         journal,
         windows: new Set(),
-        people: new Map(),
+        awareness: new Awareness(doc),
       };
+      room.awareness.setLocalState(null); // The server is not a person.
+      room.awareness.on("update", ({ added, updated, removed }: AwarenessChange) => {
+        const changed = [...added, ...updated, ...removed];
+        const update = toBase64(encodeAwarenessUpdate(room.awareness, changed));
+        broadcast(room, { type: "AWARENESS", update });
+      });
       open.set(id, room);
       return room;
     },
@@ -66,6 +81,8 @@ function rebuildDocument(id: string, journal: Journal): Y.Doc {
     journal.append(Y.encodeStateAsUpdate(doc));
   } else {
     for (const edit of savedEdits) Y.applyUpdate(doc, edit);
+    const before = Y.encodeStateVector(doc);
+    if (upgradeDocument(doc)) journal.append(Y.encodeStateAsUpdate(doc, before));
   }
   return doc;
 }

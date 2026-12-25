@@ -79,3 +79,19 @@ test("a new file starts with one empty paragraph", () => {
   expect(rooms.get("missing")).toBeUndefined();
   storage.close();
 });
+
+test("moves a document from the first format into the page once", () => {
+  const storage = openStorage(file);
+  storage.createDocument({ id: "old", title: "Old" });
+  const doc = new Y.Doc();
+  const block = new Y.Map<unknown>([["kind", "heading"], ["text", new Y.Text("Saved words")]]);
+  doc.getMap("blocks").set("a", block);
+  doc.getArray("blockOrder").push(["a"]);
+  storage.journalFor("old").append(Y.encodeStateAsUpdate(doc));
+
+  const upgraded = readBlocks(createRooms(storage).get("old")!.doc);
+  expect(upgraded).toEqual([{ id: "a", kind: "heading", text: "Saved words" }]);
+  expect(readBlocks(createRooms(storage).get("old")!.doc)).toEqual(upgraded);
+  expect(storage.journalFor("old").readAll()).toHaveLength(2);
+  storage.close();
+});

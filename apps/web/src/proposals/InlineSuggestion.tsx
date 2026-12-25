@@ -1,23 +1,23 @@
+import type { Proposal } from "@coherent/protocol";
 import { PRIMARY, SECONDARY } from "../buttonStyles.ts";
 import { textDiff } from "./textDiff.ts";
-import type { Suggestion, SuggestionState } from "./useSuggestion.ts";
+import type { Suggestion } from "./useSuggestion.ts";
 
 type Props = {
-  state: Extract<SuggestionState, { step: "ready" | "blocked" }>;
+  proposal: Proposal;
+  blocked: boolean;
   connected: boolean;
   suggestion: Suggestion;
 };
 
-export function InlineSuggestion({ state, connected, suggestion }: Props) {
-  const { proposal } = state;
-  const blocked = state.step === "blocked";
+export function InlineSuggestion({ proposal, blocked, connected, suggestion }: Props) {
   const before = proposal.writeSet[0]?.textAtRead ?? "";
   const after = proposal.operations[0]?.newText ?? "";
 
   return (
     <section
       aria-label="Suggestion"
-      className={`relative mt-1 mb-3 rounded-2xl border bg-paper px-5 py-4 shadow-lg shadow-pine/10 ${blocked ? "border-marigold" : "border-line"}`}
+      className={`relative mt-1 mb-4 ml-7 font-sans rounded-2xl border bg-paper px-5 py-4 shadow-lg shadow-pine/10 ${blocked ? "border-marigold" : "border-line"}`}
     >
       <p className="mb-4 text-[17px] leading-relaxed whitespace-pre-wrap wrap-anywhere">
         {textDiff(before, after).map(({ kind, text }, index) => {

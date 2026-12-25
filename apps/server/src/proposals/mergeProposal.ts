@@ -1,4 +1,4 @@
-import { changeText, getBlocks, type Proposal } from "@coherent/protocol";
+import { setBlockText, type Proposal } from "@coherent/protocol";
 import * as Y from "yjs";
 
 /**
@@ -16,9 +16,7 @@ export function createMergeEdit(proposal: Proposal, doc: Y.Doc): Uint8Array {
   });
   copy.transact(() => {
     for (const { blockId, newText } of proposal.operations) {
-      const text = getBlocks(copy).get(blockId)?.get("text");
-      if (!(text instanceof Y.Text)) throw new Error(`There is no block "${blockId}"`);
-      changeText(text, newText);
+      setBlockText(copy, blockId, newText);
     }
   });
   return edit;

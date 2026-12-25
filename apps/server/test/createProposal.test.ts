@@ -1,4 +1,4 @@
-import { getBlocks, readBlocks, seedDocument } from "@coherent/protocol";
+import { readBlocks, seedDocument, setBlockText } from "@coherent/protocol";
 import { beforeEach, expect, test } from "vitest";
 import * as Y from "yjs";
 import { createFakeAi, type AiProvider } from "../src/ai/provider.ts";
@@ -31,8 +31,7 @@ test("fingerprints what the AI saw, even if someone types meanwhile", async () =
   const slowAi: AiProvider = {
     model: "test-ai",
     rewrite: async () => {
-      const text = getBlocks(doc).get("requirements")?.get("text") as Y.Text;
-      text.insert(text.length, "5");
+      setBlockText(doc, "requirements", "Launch date: March 15");
       return "A new summary";
     },
   };

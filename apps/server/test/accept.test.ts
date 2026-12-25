@@ -1,9 +1,4 @@
-import {
-  changeText,
-  getBlocks,
-  readBlocks,
-  type Proposal,
-} from "@coherent/protocol";
+import { readBlocks, setBlockText, type Proposal } from "@coherent/protocol";
 import express from "express";
 import { mkdtempSync, rmSync } from "node:fs";
 import type { Server } from "node:http";
@@ -12,7 +7,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { WebSocket } from "ws";
-import type * as Y from "yjs";
 import { createFakeAi } from "../src/ai/provider.ts";
 import { FIRST_DOCUMENT, openStorage, type Storage } from "../src/persistence/journal.ts";
 import { proposalRoutes } from "../src/proposals/routes.ts";
@@ -111,8 +105,7 @@ test("accepting twice at the same time changes the document once", async () => {
 
 test("an outdated suggestion changes nothing", async () => {
   const proposal = await ask();
-  const date = getBlocks(room.doc).get("requirements")?.get("text") as Y.Text;
-  changeText(date, "Launch date: March 15");
+  setBlockText(room.doc, "requirements", "Launch date: March 15");
   const before = savedEdits();
 
   const answer = await post(`/proposals/${proposal.id}/accept`);

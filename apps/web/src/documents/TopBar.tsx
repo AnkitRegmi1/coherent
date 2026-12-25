@@ -1,6 +1,8 @@
 import type { BlockKind } from "@coherent/core/model";
-import type { Person } from "@coherent/protocol";
+import type { ReactNode } from "react";
 import type { Status } from "../collaboration/connection.ts";
+import type { Person } from "../collaboration/usePeople.ts";
+import type { Cursor, EditorCommands } from "../editor/Editor.tsx";
 
 const STATUS_LABELS: Record<Status, string> = {
   connecting: "Connecting…",
@@ -17,31 +19,26 @@ type Props = {
   status: Status;
   myName: string;
   people: Person[];
-  kind: BlockKind | undefined;
-  onKind: (kind: BlockKind) => void;
+  cursor: Cursor | undefined;
+  commands: EditorCommands | undefined;
 };
 
-export function TopBar({ status, myName, people, kind, onKind }: Props) {
+export function TopBar({ status, myName, people, cursor, commands }: Props) {
   return (
-    <div className="flex items-center gap-1 border-b border-line bg-paper px-4 py-2.5 text-sm lg:sticky lg:top-0 lg:z-10">
-      {KINDS.map((option) => (
-        <button
-          key={option.kind}
-          disabled={!kind}
-          aria-pressed={kind === option.kind}
-          // Keeps focus in the editor.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => onKind(option.kind)}
-          className="rounded-md px-3 py-1.5 hover:bg-ground disabled:opacity-40 aria-pressed:bg-ground aria-pressed:font-semibold"
-        >
-          {option.label}
-        </button>
+    <div className="flex flex-wrap items-center gap-1 border-b border-line bg-paper px-4 py-2.5 text-sm lg:sticky lg:top-0 lg:z-10">
+      {KINDS.map(({ kind, label }) => (
+        <Tool key={kind} disabled={!cursor} pressed={cursor?.kind === kind} onClick={() => commands?.setKind(kind)}>
+          {label}
+        </Tool>
       ))}
-      <p className="ml-auto flex items-center gap-2 text-muted">
+      <Tool disabled={!cursor} pressed={cursor?.bold ?? false} onClick={() => commands?.toggleBold()}>
+        <strong>Bold</strong>
+      </Tool>
+      <p className="ml-auto flex items-center gap-2 pr-1 text-muted">
         <span aria-hidden className={`size-2 rounded-full ${status === "connected" ? "bg-clear" : "bg-marigold"}`} />
         {STATUS_LABELS[status]}
       </p>
-      <ul aria-label="People here" className="ml-3 flex -space-x-1.5">
+      <ul aria-label="People here" className="flex -space-x-1.5 sm:ml-3">
         <Avatar name={`${myName} (you)`} color="bg-pine" />
         {people.slice(0, 5).map((person) => (
           <Avatar key={person.id} name={person.name} color="bg-person" />
@@ -49,6 +46,28 @@ export function TopBar({ status, myName, people, kind, onKind }: Props) {
         {people.length > 5 && <li className="pl-3 text-muted">+{people.length - 5}</li>}
       </ul>
     </div>
+  );
+}
+
+type ToolProps = {
+  disabled: boolean;
+  pressed: boolean;
+  onClick: () => void;
+  children: ReactNode;
+};
+
+function Tool({ disabled, pressed, onClick, children }: ToolProps) {
+  return (
+    <button
+      disabled={disabled}
+      aria-pressed={pressed}
+      // Keeps focus in the editor.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className="rounded-md px-3 py-1.5 hover:bg-ground disabled:opacity-40 aria-pressed:bg-ground aria-pressed:font-semibold"
+    >
+      {children}
+    </button>
   );
 }
 

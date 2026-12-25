@@ -4,7 +4,7 @@ import type {
   MergeDecision,
   Proposal,
 } from "@coherent/protocol";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /** Throws on failure, except for the `expected` status code. */
 async function post(path: string, body?: unknown, expected?: number): Promise<unknown> {
@@ -107,6 +107,17 @@ export function useSuggestion(documentId: string) {
     }
   }
 
+  const choose = useCallback(
+    (targetId: string, sourceIds: string[]) =>
+      setState((now) => ({
+        step: "choosing",
+        targetId,
+        sourceIds,
+        ...(now.step === "choosing" && now.replaces && { replaces: now.replaces }),
+      })),
+    [],
+  );
+
   return {
     state,
     ask,
@@ -122,13 +133,7 @@ export function useSuggestion(documentId: string) {
         replaces: proposal.id,
       });
     },
-    choose: (targetId: string, sourceIds: string[]) =>
-      setState((now) => ({
-        step: "choosing",
-        targetId,
-        sourceIds,
-        ...(now.step === "choosing" && now.replaces && { replaces: now.replaces }),
-      })),
+    choose,
     cancel: () => setState({ step: "writing" }),
   };
 }

@@ -4,42 +4,42 @@ import {
   toBase64,
 } from "@coherent/protocol";
 import express from "express";
-import { randomUUID } from "node:crypto";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage } from "node:http";
 import { join } from "node:path";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
+import {
+  applyAwarenessUpdate,
+  encodeAwarenessUpdate,
+  removeAwarenessStates,
+} from "y-protocols/awareness";
 import * as Y from "yjs";
 import { createFakeAi } from "./ai/provider.ts";
 import { documentRoutes } from "./documents/routes.ts";
 import { openStorage } from "./persistence/journal.ts";
 import { proposalRoutes } from "./proposals/routes.ts";
-import { createRooms, send, type Room } from "./rooms/rooms.ts";
+import { isTrusted } from "./security.ts";
+import { createRooms, send, type AwarenessChange, type Room } from "./rooms/rooms.ts";
 
-const PORT = 3001;
-const ALLOWED_ORIGINS = ["http://localhost:5180", "http://127.0.0.1:5180"];
+const PORT = Number(process.env["PORT"] ?? 3001);
+const HOST = process.env["HOST"] ?? "127.0.0.1";
+const DATA_DIR = process.env["DATA_DIR"] ?? join(import.meta.dirname, "../data");
+const WEB_FILES = join(import.meta.dirname, "../../web/dist");
 
-const DATABASE_FILE = join(import.meta.dirname, "../data/coherent.sqlite");
-
-const storage = openStorage(DATABASE_FILE);
+const storage = openStorage(join(DATA_DIR, "coherent.sqlite"));
 
 const rooms = createRooms(storage);
 
 // Which room each browser window is in.
 const roomOf = new Map<WebSocket, Room>();
 
+// Which cursors belong to each window, so they disappear when it closes.
+const cursorsOf = new Map<WebSocket, Set<number>>();
+
 function readMessage(data: RawData): ClientMessage | undefined {
   try {
     return ClientMessage.parse(JSON.parse(data.toString()));
   } catch {
     return undefined;
-  }
-}
-
-/** Tells every window in a room who else is there. */
-function sendPeople(room: Room) {
-  for (const window of room.windows) {
-    const others = [...room.people].filter(([other]) => other !== window);
-    send(window, { type: "PEOPLE", people: others.map(([, person]) => person) });
   }
 }
 
@@ -57,6 +57,9 @@ function handleMessage(window: WebSocket, message: ClientMessage) {
     send(window, { type: "SYNC", update: toBase64(missing) });
     room.windows.add(window);
     roomOf.set(window, room);
+    const { awareness } = room;
+    const everyone = encodeAwarenessUpdate(awareness, [...awareness.getStates().keys()]);
+    send(window, { type: "AWARENESS", update: toBase64(everyone) });
     console.log(`A window joined. Windows open: ${roomOf.size}`);
     return;
   }
@@ -65,10 +68,15 @@ function handleMessage(window: WebSocket, message: ClientMessage) {
   if (!room) throw new Error("This window has not joined a document");
   const { doc, journal, windows } = room;
 
-  if (message.type === "PRESENCE") {
-    const id = room.people.get(window)?.id ?? randomUUID();
-    room.people.set(window, { id, name: message.name, blockId: message.blockId });
-    sendPeople(room);
+  if (message.type === "AWARENESS") {
+    const cursors = cursorsOf.get(window) ?? new Set();
+    cursorsOf.set(window, cursors);
+    const remember = ({ added }: AwarenessChange) => {
+      for (const id of added) cursors.add(id);
+    };
+    room.awareness.on("update", remember);
+    applyAwarenessUpdate(room.awareness, fromBase64(message.update), window);
+    room.awareness.off("update", remember);
     return;
   }
 
@@ -88,17 +96,22 @@ function handleMessage(window: WebSocket, message: ClientMessage) {
 }
 
 const app = express();
+app.use((request, response, next) => {
+  if (isTrusted(request)) next();
+  else response.status(403).json({ error: "NOT_ALLOWED" });
+});
 app.use(express.json());
 app.use("/api", documentRoutes(storage));
 app.use("/api", proposalRoutes(rooms, storage, createFakeAi()));
+// The built page, if there is one. During development Vite serves it instead.
+app.use(express.static(WEB_FILES));
 const httpServer = createServer(app);
 
 const server = new WebSocketServer({
   server: httpServer,
   maxPayload: 1024 * 1024,
   // WebSockets bypass CORS, so other origins must be rejected here.
-  verifyClient: ({ origin }: { origin?: string }) =>
-    !origin || ALLOWED_ORIGINS.includes(origin),
+  verifyClient: ({ req }: { req: IncomingMessage }) => isTrusted(req),
 });
 
 server.on("connection", (window) => {
@@ -120,14 +133,14 @@ server.on("connection", (window) => {
     const room = roomOf.get(window);
     if (room) {
       room.windows.delete(window);
-      room.people.delete(window);
-      sendPeople(room);
+      removeAwarenessStates(room.awareness, [...(cursorsOf.get(window) ?? [])], "left");
     }
+    cursorsOf.delete(window);
     roomOf.delete(window);
     console.log(`A window left. Windows open: ${roomOf.size}`);
   });
 });
 
-httpServer.listen(PORT, "127.0.0.1", () => {
+httpServer.listen(PORT, HOST, () => {
   console.log(`Server ready on port ${PORT}`);
 });
