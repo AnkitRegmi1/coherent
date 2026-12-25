@@ -16,11 +16,12 @@ const READY_MADE = [
 type Props = {
   blocks: BlockSnapshot[];
   selected: BlockSnapshot | undefined;
-  connected: boolean;
+  /** Online, with every edit saved. */
+  ready: boolean;
   suggestion: Suggestion;
 };
 
-export function AiPanel({ blocks, selected, connected, suggestion }: Props) {
+export function AiPanel({ blocks, selected, ready, suggestion }: Props) {
   const { state } = suggestion;
   // Held here so they survive "Change the request".
   const [readyMade, setReadyMade] = useState(READY_MADE[0]!);
@@ -50,7 +51,7 @@ export function AiPanel({ blocks, selected, connected, suggestion }: Props) {
           {selected ? (
             <>
               <p className="mt-2 text-muted wrap-anywhere">“{blockName(selected.text)}”</p>
-              <button disabled={!connected} onClick={() => startChoosing(selected)} className={`mt-4 w-full ${PRIMARY}`}>
+              <button disabled={!ready} onClick={() => startChoosing(selected)} className={`mt-4 w-full ${PRIMARY}`}>
                 Rewrite this paragraph
               </button>
             </>
@@ -95,7 +96,7 @@ export function AiPanel({ blocks, selected, connected, suggestion }: Props) {
               : `${state.sourceIds.length} paragraph${state.sourceIds.length === 1 ? "" : "s"} chosen on the page.`}
           </p>
           <div className="mt-4 flex gap-2">
-            <button disabled={!connected} className={PRIMARY}>Ask AI</button>
+            <button disabled={!ready} className={PRIMARY}>Ask AI</button>
             <button type="button" onClick={suggestion.cancel} className={SECONDARY}>Cancel</button>
           </div>
         </form>
@@ -112,7 +113,7 @@ export function AiPanel({ blocks, selected, connected, suggestion }: Props) {
         <>
           <h2 className="font-display text-xl font-semibold">That didn’t work</h2>
           <div className="mt-4 flex gap-2">
-            <button disabled={!connected} onClick={() => void suggestion.ask(state.request)} className={PRIMARY}>
+            <button disabled={!ready} onClick={() => void suggestion.ask(state.request)} className={PRIMARY}>
               Try again
             </button>
             <button onClick={suggestion.cancel} className={SECONDARY}>Cancel</button>

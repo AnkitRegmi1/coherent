@@ -62,15 +62,17 @@ export function DocumentPage({ info, myName, onRename }: Props) {
 
   const status: Status = useSyncExternalStore(connection.subscribe, connection.getStatus);
   const people = usePeople(connection.awareness, myName);
-  const connected = status === "connected";
+  const online = status === "saving" || status === "saved";
+  // The server must have every edit before it can check a suggestion.
+  const ready = status === "saved";
   const blocks = useBlockSnapshots(doc);
   const [cursor, setCursor] = useState<Cursor>();
   const [commands, setCommands] = useState<EditorCommands>();
   const selected = blocks.find((block) => block.id === cursor?.blockId);
 
-  const suggestion = useSuggestion(info.id);
+  const suggestion = useSuggestion(info.id, online);
   const { state, choose } = suggestion;
-  const isNew = connected && blocks.length === 1 && blocks[0]?.text === "";
+  const isNew = online && blocks.length === 1 && blocks[0]?.text === "";
 
   // The editor puts this element under a block, and React fills it.
   const [below] = useState(() => {
@@ -136,7 +138,7 @@ export function DocumentPage({ info, myName, onRename }: Props) {
           )}
           {proposal &&
             createPortal(
-              <InlineSuggestion proposal={proposal} blocked={state.step === "blocked"} connected={connected} suggestion={suggestion} />,
+              <InlineSuggestion proposal={proposal} blocked={state.step === "blocked"} ready={ready} suggestion={suggestion} />,
               below,
             )}
         </div>
@@ -144,7 +146,7 @@ export function DocumentPage({ info, myName, onRename }: Props) {
 
       <aside aria-label="AI" className="border-t border-line bg-ground px-4 pb-8 lg:overflow-y-auto lg:border-t-0 lg:border-l">
         <Lookout status={status} state={state} />
-        <AiPanel blocks={blocks} selected={selected} connected={connected} suggestion={suggestion} />
+        <AiPanel blocks={blocks} selected={selected} ready={ready} suggestion={suggestion} />
       </aside>
     </>
   );

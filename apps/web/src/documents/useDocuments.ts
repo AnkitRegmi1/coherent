@@ -13,12 +13,20 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   return (await response.json()) as T;
 }
 
+const LIST_KEY = "coherent-files";
+
+/** The last list this browser saw, for working offline. */
+function readList(): DocumentInfo[] | undefined {
+  const saved = localStorage.getItem(LIST_KEY);
+  return saved ? (JSON.parse(saved) as DocumentInfo[]) : undefined;
+}
+
 /** The list of files. It refreshes when you come back to this window. */
 export function useDocuments() {
-  const [documents, setDocuments] = useState<DocumentInfo[]>();
+  const [documents, setDocuments] = useState<DocumentInfo[] | undefined>(readList);
   const [problem, setProblem] = useState<string>();
 
-  const run = useCallback(async (failure: string, action: () => Promise<void>) => {
+  const run = useCallback(async (failure: string | undefined, action: () => Promise<void>) => {
     try {
       await action();
       setProblem(undefined);
@@ -30,11 +38,15 @@ export function useDocuments() {
 
   const reload = useCallback(
     () =>
-      run("Your files could not be loaded. Is the server running?", async () =>
+      run(readList() ? undefined : "Your files could not be loaded. Is the server running?", async () =>
         setDocuments(await call<DocumentInfo[]>("/api/documents")),
       ),
     [run],
   );
+
+  useEffect(() => {
+    if (documents) localStorage.setItem(LIST_KEY, JSON.stringify(documents));
+  }, [documents]);
 
   useEffect(() => {
     void reload();

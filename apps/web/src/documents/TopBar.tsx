@@ -6,8 +6,9 @@ import type { Cursor, EditorCommands } from "../editor/Editor.tsx";
 
 const STATUS_LABELS: Record<Status, string> = {
   connecting: "Connecting…",
-  connected: "Connected",
-  disconnected: "Disconnected",
+  offline: "Offline",
+  saving: "Saving…",
+  saved: "All changes saved",
 };
 
 const KINDS: { kind: BlockKind; label: string }[] = [
@@ -35,7 +36,7 @@ export function TopBar({ status, myName, people, cursor, commands }: Props) {
         <strong>Bold</strong>
       </Tool>
       <p className="ml-auto flex items-center gap-2 pr-1 text-muted">
-        <span aria-hidden className={`size-2 rounded-full ${status === "connected" ? "bg-clear" : "bg-marigold"}`} />
+        <span aria-hidden className={`size-2 rounded-full ${status === "offline" ? "bg-marigold" : "bg-clear"}`} />
         {STATUS_LABELS[status]}
       </p>
       <ul aria-label="People here" className="flex -space-x-1.5 sm:ml-3">

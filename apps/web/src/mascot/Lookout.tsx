@@ -6,11 +6,11 @@ import { Tally, type Mood } from "./Tally.tsx";
 type Report = { mood: Mood; title: string; details?: string[] };
 
 function report(status: Status, state: SuggestionState): Report {
-  if (status === "disconnected") {
+  if (status === "offline") {
     return {
       mood: "away",
-      title: "We lost the connection.",
-      details: ["Refresh the page to reconnect. Anything you type now is not saved."],
+      title: "You’re offline. Keep writing.",
+      details: ["Your changes are kept in this browser and will be saved when you’re back."],
     };
   }
   switch (state.step) {

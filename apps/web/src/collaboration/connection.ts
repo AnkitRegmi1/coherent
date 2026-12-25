@@ -4,6 +4,7 @@ import {
   toBase64,
   type ClientMessage,
 } from "@coherent/protocol";
+import { IndexeddbPersistence } from "y-indexeddb";
 import {
   applyAwarenessUpdate,
   Awareness,
@@ -13,8 +14,9 @@ import {
 import * as Y from "yjs";
 
 const SERVER_URL = `${location.origin.replace("http", "ws")}/sync`;
+const LONGEST_WAIT = 10_000;
 
-export type Status = "connecting" | "connected" | "disconnected";
+export type Status = "connecting" | "offline" | "saving" | "saved";
 
 export type Connection = {
   getStatus: () => Status;
@@ -24,71 +26,114 @@ export type Connection = {
   readonly awareness: Awareness;
 };
 
-/** Syncs a local Yjs document with the server. */
+/**
+ * Syncs a local Yjs document with the server. A copy is kept in this browser,
+ * so writing continues offline and survives a refresh.
+ */
 export function connect(doc: Y.Doc, documentId: string): Connection {
-  const socket = new WebSocket(SERVER_URL);
   const awareness = new Awareness(doc);
+  const localCopy = new IndexeddbPersistence(`coherent-${documentId}`, doc);
+  const listeners = new Set<() => void>();
+  let status: Status = "connecting";
+  let socket: WebSocket | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let wait = 500;
+  let closed = false;
+  let joined = false;
+  // Edits are numbered per connection. The server repeats the number once saved.
+  let lastSent = 0;
+  let lastSaved = 0;
 
-  function send(message: ClientMessage) {
-    if (socket.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify(message));
-    }
+  function updateStatus(next: Status) {
+    if (next === status) return;
+    status = next;
+    for (const listener of listeners) listener();
   }
 
-  doc.on("update", (update: Uint8Array, origin: unknown) => {
-    // Do not echo updates that came from the server.
-    if (origin === "server") return;
+  function send(message: ClientMessage) {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+  }
 
-    send({ type: "UPDATE", update: toBase64(update) });
-  });
+  function sendEdit(edit: Uint8Array) {
+    lastSent += 1;
+    send({ type: "UPDATE", id: lastSent, update: toBase64(edit) });
+    updateStatus("saving");
+  }
 
   function sendAwareness(ids: number[]) {
     send({ type: "AWARENESS", update: toBase64(encodeAwarenessUpdate(awareness, ids)) });
   }
 
-  awareness.on("update", ({ added, updated, removed }: Record<string, number[]>, origin: unknown) => {
-    if (origin === "server" || status !== "connected") return;
-    sendAwareness([...added!, ...updated!, ...removed!]);
-  });
-
-  socket.addEventListener("open", () => {
-    send({
-      type: "HELLO",
-      documentId,
-      stateVector: toBase64(Y.encodeStateVector(doc)),
-    });
-  });
-
-  socket.addEventListener("message", (event) => {
-    const message = ServerMessage.parse(JSON.parse(String(event.data)));
-    if (message.type === "ERROR") {
-      console.error("The server reported an error:", message.code);
-      return;
+  function receive(message: ServerMessage) {
+    switch (message.type) {
+      case "SYNC": {
+        Y.applyUpdate(doc, fromBase64(message.update), "server");
+        joined = true;
+        wait = 500;
+        const onServer = Y.decodeSnapshot(fromBase64(message.snapshot));
+        if (Y.equalSnapshots(Y.snapshot(doc), onServer)) updateStatus("saved");
+        else sendEdit(Y.encodeStateAsUpdate(doc, Y.encodeStateVector(onServer.sv)));
+        sendAwareness([doc.clientID]);
+        return;
+      }
+      case "SERVER_UPDATE":
+        Y.applyUpdate(doc, fromBase64(message.update), "server");
+        return;
+      case "SAVED":
+        lastSaved = message.id;
+        if (lastSaved === lastSent) updateStatus("saved");
+        return;
+      case "AWARENESS":
+        applyAwarenessUpdate(awareness, fromBase64(message.update), "server");
+        return;
+      case "ERROR":
+        console.error("The server reported an error:", message.code);
     }
-    if (message.type === "AWARENESS") {
-      applyAwarenessUpdate(awareness, fromBase64(message.update), "server");
-      return;
-    }
-    Y.applyUpdate(doc, fromBase64(message.update), "server");
-    if (message.type === "SYNC") {
-      setStatus("connected");
-      sendAwareness([doc.clientID]);
-    }
-  });
-
-  socket.addEventListener("close", () => {
-    const others = [...awareness.getStates().keys()].filter((id) => id !== doc.clientID);
-    removeAwarenessStates(awareness, others, "server");
-    setStatus("disconnected");
-  });
-
-  let status: Status = "connecting";
-  const listeners = new Set<() => void>();
-
-  function setStatus(next: Status) {
-    status = next;
-    for (const listener of listeners) listener();
   }
+
+  function open() {
+    clearTimeout(retry);
+    if (closed) return;
+    const current = new WebSocket(SERVER_URL);
+    socket = current;
+    lastSent = 0;
+    lastSaved = 0;
+    current.addEventListener("open", () =>
+      send({ type: "HELLO", documentId, stateVector: toBase64(Y.encodeStateVector(doc)) }),
+    );
+    current.addEventListener("message", (event) =>
+      receive(ServerMessage.parse(JSON.parse(String(event.data)))),
+    );
+    current.addEventListener("close", () => {
+      if (closed) return;
+      joined = false;
+      const others = [...awareness.getStates().keys()].filter((id) => id !== doc.clientID);
+      removeAwarenessStates(awareness, others, "server");
+      updateStatus("offline");
+      retry = setTimeout(open, wait);
+      wait = Math.min(wait * 2, LONGEST_WAIT);
+    });
+  }
+
+  function retryNow() {
+    if (socket?.readyState === WebSocket.CLOSED) open();
+  }
+
+  doc.on("update", (edit: Uint8Array, origin: unknown) => {
+    // Edits made before joining are sent together after SYNC.
+    if (joined && origin !== "server") sendEdit(edit);
+  });
+
+  awareness.on("update", ({ added, updated, removed }: Record<string, number[]>, origin: unknown) => {
+    if (joined && origin !== "server") sendAwareness([...added!, ...updated!, ...removed!]);
+  });
+
+  window.addEventListener("online", retryNow);
+  // Load the local copy first, so that its edits are part of the first sync.
+  localCopy.whenSynced.then(open, (error: unknown) => {
+    console.error("This browser cannot keep a local copy:", error);
+    open();
+  });
 
   return {
     getStatus: () => status,
@@ -97,8 +142,12 @@ export function connect(doc: Y.Doc, documentId: string): Connection {
       return () => listeners.delete(listener);
     },
     close: () => {
+      closed = true;
+      clearTimeout(retry);
+      window.removeEventListener("online", retryNow);
       awareness.destroy();
-      socket.close();
+      socket?.close();
+      void localCopy.destroy();
     },
     awareness,
   };

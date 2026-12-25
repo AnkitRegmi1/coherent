@@ -11,10 +11,11 @@ export async function openAs(browser: Browser, name: string, documentId = ""): P
 }
 
 export async function ready(page: Page): Promise<void> {
-  await expect(page.getByText("Connected", { exact: true })).toBeVisible();
+  await expect(status(page, "All changes saved")).toBeVisible();
   await expect(block(page, 0)).toBeVisible();
 }
 
+export const status = (page: Page, text: string) => page.getByRole("main").getByText(text, { exact: true });
 export const block = (page: Page, index: number) => page.locator("[data-block]").nth(index);
 export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 export const tally = (page: Page) => page.getByLabel("Tally says");
@@ -32,6 +33,7 @@ export async function newDocument(page: Page, lines: string[]): Promise<string> 
     await page.keyboard.type(line);
   }
   await expect(page.locator("[data-block]")).toHaveText(lines);
+  await expect(status(page, "All changes saved")).toBeVisible();
   return id;
 }
 

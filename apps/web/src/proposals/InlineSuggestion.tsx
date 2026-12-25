@@ -6,11 +6,11 @@ import type { Suggestion } from "./useSuggestion.ts";
 type Props = {
   proposal: Proposal;
   blocked: boolean;
-  connected: boolean;
+  ready: boolean;
   suggestion: Suggestion;
 };
 
-export function InlineSuggestion({ proposal, blocked, connected, suggestion }: Props) {
+export function InlineSuggestion({ proposal, blocked, ready, suggestion }: Props) {
   const before = proposal.writeSet[0]?.textAtRead ?? "";
   const after = proposal.operations[0]?.newText ?? "";
 
@@ -33,15 +33,15 @@ export function InlineSuggestion({ proposal, blocked, connected, suggestion }: P
       </p>
       <div className="flex flex-wrap gap-2">
         {blocked ? (
-          <button disabled={!connected} onClick={() => void suggestion.tryAgain(proposal)} className={PRIMARY}>
+          <button disabled={!ready} onClick={() => void suggestion.tryAgain(proposal)} className={PRIMARY}>
             Try again with the new facts
           </button>
         ) : (
-          <button disabled={!connected} onClick={() => void suggestion.accept(proposal)} className={PRIMARY}>
+          <button disabled={!ready} onClick={() => void suggestion.accept(proposal)} className={PRIMARY}>
             Accept
           </button>
         )}
-        <button disabled={!connected} onClick={() => void suggestion.reject(proposal)} className={SECONDARY}>
+        <button disabled={!ready} onClick={() => void suggestion.reject(proposal)} className={SECONDARY}>
           Reject
         </button>
         <button

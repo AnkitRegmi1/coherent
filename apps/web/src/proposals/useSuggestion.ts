@@ -51,11 +51,12 @@ function requestAgain(proposal: Proposal): CreateProposalRequest {
   };
 }
 
-export function useSuggestion(documentId: string) {
+export function useSuggestion(documentId: string, online: boolean) {
   const [state, setState] = useState<SuggestionState>({ step: "writing" });
 
   // Pick up a suggestion that was still waiting for an answer.
   useEffect(() => {
+    if (!online) return;
     let left = false;
     async function load() {
       const response = await fetch(`/api/documents/${documentId}/proposals/open`);
@@ -68,7 +69,7 @@ export function useSuggestion(documentId: string) {
     return () => {
       left = true;
     };
-  }, [documentId]);
+  }, [documentId, online]);
 
   async function ask(request: CreateProposalRequest) {
     setState({ step: "thinking", request });

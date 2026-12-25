@@ -54,7 +54,8 @@ function handleMessage(window: WebSocket, message: ClientMessage) {
       room.doc,
       fromBase64(message.stateVector),
     );
-    send(window, { type: "SYNC", update: toBase64(missing) });
+    const snapshot = Y.encodeSnapshot(Y.snapshot(room.doc));
+    send(window, { type: "SYNC", update: toBase64(missing), snapshot: toBase64(snapshot) });
     room.windows.add(window);
     roomOf.set(window, room);
     const { awareness } = room;
@@ -84,9 +85,9 @@ function handleMessage(window: WebSocket, message: ClientMessage) {
   Y.decodeUpdate(edit); // Throws if the update is malformed.
 
   journal.append(edit);
+  send(window, { type: "SAVED", id: message.id });
 
   Y.applyUpdate(doc, edit);
-  console.log("Received an edit");
 
   for (const other of windows) {
     if (other !== window) {
@@ -109,7 +110,7 @@ const httpServer = createServer(app);
 
 const server = new WebSocketServer({
   server: httpServer,
-  maxPayload: 1024 * 1024,
+  maxPayload: 10 * 1024 * 1024,
   // WebSockets bypass CORS, so other origins must be rejected here.
   verifyClient: ({ req }: { req: IncomingMessage }) => isTrusted(req),
 });
