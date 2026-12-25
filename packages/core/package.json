@@ -1,0 +1,17 @@
+{
+  "name": "@coherent/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./model": "./src/model.ts" },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

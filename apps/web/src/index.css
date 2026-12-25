@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "@fontsource-variable/familjen-grotesk";
+@import "@fontsource-variable/instrument-sans";
+
+/* The reasons behind these values are in docs/DESIGN.md. */
+@theme {
+  --font-display: "Familjen Grotesk Variable", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --color-pine: #14503f;
+  --color-pine-light: #1d6a54;
+  --color-ink: #17261f;
+  --color-muted: #526059;
+  --color-paper: #ffffff;
+  --color-ground: #eff4ef;
+  --color-line: #cfdbd2;
+  --color-marigold: #f6b73c;
+  --color-marigold-soft: #fff1cf;
+  --color-clear: #1f7a55;
+  --color-clear-soft: #dcf2e4;
+  --color-person: #7a3bd1;
+  --color-removed: #a8324a;
+  --color-removed-soft: #fbe8ec;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-marigold);
+  outline-offset: 2px;
+}
+
+.tally * {
+  transition: transform 350ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tally * {
+    transition: none;
+  }
+}
