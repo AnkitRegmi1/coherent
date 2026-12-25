@@ -72,6 +72,12 @@ The approved screens are in [final-version-preview.html](final-version-preview.h
 
 Never show a button for something that does not work yet.
 
+## Sharing
+
+- "Share" is in the top bar, next to the people who are here.
+- There is one link for viewing and one for editing. Each says in plain words what people can do with it.
+- Guests see the page and nothing else. Buttons they can't use are left out, not greyed out.
+
 ## Inspiration
 
 Ideas only. Nothing is copied.

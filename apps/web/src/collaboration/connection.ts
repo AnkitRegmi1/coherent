@@ -16,7 +16,10 @@ import * as Y from "yjs";
 const SERVER_URL = `${location.origin.replace("http", "ws")}/sync`;
 const LONGEST_WAIT = 10_000;
 
-export type Status = "connecting" | "offline" | "saving" | "saved";
+export type Status = "connecting" | "offline" | "saving" | "saved" | "no-access";
+
+/** Someone who came in with a share link. */
+export type Guest = { shareToken: string; canEdit: boolean };
 
 export type Connection = {
   getStatus: () => Status;
@@ -30,9 +33,14 @@ export type Connection = {
  * Syncs a local Yjs document with the server. A copy is kept in this browser,
  * so writing continues offline and survives a refresh.
  */
-export function connect(doc: Y.Doc, documentId: string): Connection {
+export function connect(doc: Y.Doc, documentId: string, guest?: Guest): Connection {
+  const canEdit = guest?.canEdit ?? true;
   const awareness = new Awareness(doc);
-  const localCopy = new IndexeddbPersistence(`coherent-${documentId}`, doc);
+  // Guests get a copy of their own, so it never mixes with the owner's. Someone
+  // who can only read has nothing to lose, so they get none.
+  const localCopy = canEdit
+    ? new IndexeddbPersistence(`coherent-${guest ? "shared-" : ""}${documentId}`, doc)
+    : undefined;
   const listeners = new Set<() => void>();
   let status: Status = "connecting";
   let socket: WebSocket | undefined;
@@ -72,7 +80,7 @@ export function connect(doc: Y.Doc, documentId: string): Connection {
         wait = 500;
         sendAwareness([doc.clientID]); // First, so edits are saved under our name.
         const onServer = Y.decodeSnapshot(fromBase64(message.snapshot));
-        if (Y.equalSnapshots(Y.snapshot(doc), onServer)) updateStatus("saved");
+        if (!canEdit || Y.equalSnapshots(Y.snapshot(doc), onServer)) updateStatus("saved");
         else sendEdit(Y.encodeStateAsUpdate(doc, Y.encodeStateVector(onServer.sv)));
         return;
       }
@@ -87,6 +95,11 @@ export function connect(doc: Y.Doc, documentId: string): Connection {
         applyAwarenessUpdate(awareness, fromBase64(message.update), "server");
         return;
       case "ERROR":
+        if (message.code === "NO_ACCESS") {
+          closed = true; // Trying again would not help.
+          updateStatus("no-access");
+          socket?.close();
+        }
         console.error("The server reported an error:", message.code);
     }
   }
@@ -99,7 +112,12 @@ export function connect(doc: Y.Doc, documentId: string): Connection {
     lastSent = 0;
     lastSaved = 0;
     current.addEventListener("open", () =>
-      send({ type: "HELLO", documentId, stateVector: toBase64(Y.encodeStateVector(doc)) }),
+      send({
+        type: "HELLO",
+        documentId,
+        stateVector: toBase64(Y.encodeStateVector(doc)),
+        ...(guest && { shareToken: guest.shareToken }),
+      }),
     );
     current.addEventListener("message", (event) =>
       receive(ServerMessage.parse(JSON.parse(String(event.data)))),
@@ -121,7 +139,7 @@ export function connect(doc: Y.Doc, documentId: string): Connection {
 
   doc.on("update", (edit: Uint8Array, origin: unknown) => {
     // Edits made before joining are sent together after SYNC.
-    if (joined && origin !== "server") sendEdit(edit);
+    if (joined && canEdit && origin !== "server") sendEdit(edit);
   });
 
   awareness.on("update", ({ added, updated, removed }: Record<string, number[]>, origin: unknown) => {
@@ -130,10 +148,9 @@ export function connect(doc: Y.Doc, documentId: string): Connection {
 
   window.addEventListener("online", retryNow);
   // Load the local copy first, so that its edits are part of the first sync.
-  localCopy.whenSynced.then(open, (error: unknown) => {
-    console.error("This browser cannot keep a local copy:", error);
-    open();
-  });
+  Promise.resolve(localCopy?.whenSynced)
+    .catch((error: unknown) => console.error("This browser cannot keep a local copy:", error))
+    .then(open, console.error);
 
   return {
     getStatus: () => status,
@@ -147,7 +164,7 @@ export function connect(doc: Y.Doc, documentId: string): Connection {
       window.removeEventListener("online", retryNow);
       awareness.destroy();
       socket?.close();
-      void localCopy.destroy();
+      void localCopy?.destroy();
     },
     awareness,
   };

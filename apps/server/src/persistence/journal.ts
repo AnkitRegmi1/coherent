@@ -3,6 +3,7 @@ import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { createProposalStore, type ProposalStore } from "./proposals.ts";
+import { createShareLinkStore, type ShareLinkStore } from "./shareLinks.ts";
 
 /** Append-only log of Yjs updates for one document. */
 export type Journal = {
@@ -28,6 +29,7 @@ export type Storage = {
   renameDocument: (id: string, title: string) => boolean;
   journalFor: (id: string) => Journal;
   readonly proposals: ProposalStore;
+  readonly shareLinks: ShareLinkStore;
   /** Saves everything `action` writes, or nothing if it throws. */
   transaction: (action: () => void) => void;
   close: () => void;
@@ -81,6 +83,7 @@ export function openStorage(file: string): Storage {
       readAll: () => selectEdits.all(id),
     }),
     proposals: createProposalStore(database),
+    shareLinks: createShareLinkStore(database),
     transaction: (action) => database.transaction(action)(),
     close: () => {
       database.close();
@@ -94,6 +97,7 @@ function prepareTables(database: Database.Database): void {
   if (version < 1) addDocuments(database);
   if (version < 2) addProposals(database);
   if (version < 3) addAuthors(database);
+  if (version < 4) addShareLinks(database);
 }
 
 function addDocuments(database: Database.Database): void {
@@ -146,5 +150,20 @@ function addAuthors(database: Database.Database): void {
       ALTER TABLE document_updates ADD COLUMN proposal_id TEXT REFERENCES proposals (id);
     `);
     database.pragma("user_version = 3");
+  })();
+}
+
+function addShareLinks(database: Database.Database): void {
+  database.transaction(() => {
+    database.exec(`
+      CREATE TABLE share_links (
+        token      TEXT PRIMARY KEY,
+        doc_id     TEXT NOT NULL REFERENCES documents (id),
+        access     TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (doc_id, access)
+      );
+    `);
+    database.pragma("user_version = 4");
   })();
 }

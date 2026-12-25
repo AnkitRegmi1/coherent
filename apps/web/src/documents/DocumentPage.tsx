@@ -1,16 +1,8 @@
-import type { BlockSnapshot } from "@coherent/core/model";
-import {
-  addBlock,
-  readBlocks,
-  setBlockKind,
-  setBlockText,
-  type DocumentInfo,
-} from "@coherent/protocol";
+import { addBlock, setBlockKind, setBlockText, type DocumentInfo } from "@coherent/protocol";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import * as Y from "yjs";
 import { SECONDARY } from "../buttonStyles.ts";
-import { connect, type Status } from "../collaboration/connection.ts";
+import type { Status } from "../collaboration/connection.ts";
 import { usePeople } from "../collaboration/usePeople.ts";
 import type { BlockMarks } from "../editor/blockMarks.ts";
 import { Editor, type Cursor, type EditorCommands } from "../editor/Editor.tsx";
@@ -21,29 +13,17 @@ import { InlineSuggestion } from "../proposals/InlineSuggestion.tsx";
 import { threadMarks, type Mark } from "../proposals/threadMarks.ts";
 import { useFactCheck } from "../proposals/useFactCheck.ts";
 import { useSuggestion } from "../proposals/useSuggestion.ts";
+import { ShareButton } from "../sharing/ShareButton.tsx";
 import { TEMPLATES, type Template } from "./templates.ts";
 import { TopBar } from "./TopBar.tsx";
-
-function openCopy(documentId: string) {
-  const doc = new Y.Doc();
-  return { doc, connection: connect(doc, documentId) };
-}
-
-function useBlockSnapshots(doc: Y.Doc): BlockSnapshot[] {
-  const [blocks, setBlocks] = useState(() => readBlocks(doc));
-  useEffect(() => {
-    const update = () => setBlocks(readBlocks(doc));
-    update();
-    doc.on("update", update);
-    return () => doc.off("update", update);
-  }, [doc]);
-  return blocks;
-}
+import { openCopy, useBlockSnapshots } from "./useDocumentCopy.ts";
 
 type Props = {
   info: DocumentInfo;
   myName: string;
   onRename: (title: string) => void;
+  /** Called when the server no longer knows this browser. */
+  onSignedOut: () => void;
 };
 
 function markLabel(mark: Mark, choosing: boolean): string | undefined {
@@ -59,11 +39,14 @@ function markLabel(mark: Mark, choosing: boolean): string | undefined {
   }
 }
 
-export function DocumentPage({ info, myName, onRename }: Props) {
+export function DocumentPage({ info, myName, onRename, onSignedOut }: Props) {
   const [{ doc, connection }] = useState(() => openCopy(info.id));
   useEffect(() => () => connection.close(), [connection]);
 
   const status: Status = useSyncExternalStore(connection.subscribe, connection.getStatus);
+  useEffect(() => {
+    if (status === "no-access") onSignedOut();
+  }, [status, onSignedOut]);
   const people = usePeople(connection.awareness, myName);
   const online = status === "saving" || status === "saved";
   // The server must have every edit before it can check a suggestion.
@@ -128,7 +111,9 @@ export function DocumentPage({ info, myName, onRename }: Props) {
   return (
     <>
       <main className="bg-paper lg:overflow-y-auto">
-        <TopBar status={status} myName={myName} people={people} cursor={selected && cursor} commands={commands} />
+        <TopBar status={status} myName={myName} people={people} cursor={selected && cursor} commands={commands}>
+          <ShareButton documentId={info.id} />
+        </TopBar>
         <div className="mx-auto max-w-2xl px-4 py-10 lg:py-12">
           <Title key={info.title} title={info.title} onRename={onRename} />
           {isNew && <StartingPoints onChoose={applyTemplate} />}

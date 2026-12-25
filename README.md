@@ -11,6 +11,7 @@ Coherent remembers what the AI read. When you click Accept, the server compares 
 ## What it does
 
 - **Write together live**, with everyone's cursor, headings, bold text and undo.
+- **Share a page with a link.** People can view or edit it without signing in, and you can turn the link off at any time.
 - **Work offline.** Your changes stay in your browser and sync when you're back.
 - **Ask the AI for a rewrite.** You choose which paragraphs it may read, and nothing changes until you accept.
 - **Check your facts.** The AI looks for places where the page disagrees with itself, and you choose which one to fix.
@@ -40,6 +41,18 @@ Then open http://localhost:3001.
 
 It starts with a practice AI that needs no key and only repeats your facts. To connect a real one, click **Practice AI** at the bottom left.
 
+## Put it online
+
+Set a password first. Without one, the app only answers on your own computer.
+
+```sh
+docker run -p 127.0.0.1:3001:3001 -v coherent-data:/data -e OWNER_PASSWORD="at least 12 characters" coherent
+```
+
+It needs a host that provides HTTPS, supports WebSockets and keeps the `/data` folder between restarts. Run only one copy of it.
+
+You sign in with the password and see everything. Someone with a share link sees only that one page: no other files, history or AI. The server checks this on every connection, not just the page.
+
 ## How it works
 
 ```mermaid
@@ -63,7 +76,7 @@ flowchart LR
 | `apps/server` | Live sync, saving, suggestions, history and AI services |
 | `apps/web` | The editor and everything you see |
 | `packages/benchmark` | Compares the safety check with simpler ones |
-| `e2e` | Browser tests with two people |
+| `e2e` | Browser tests with two people, and with guests |
 
 ## Does the check help?
 
@@ -90,6 +103,8 @@ pnpm e2e
 ## Limits
 
 - It checks that the facts didn't change, not that the AI's text is true.
-- There is no sign-in yet, so run it only on your own computer. Names in the history aren't verified.
+- There is one owner and no accounts. People type their own names, so the history marks edits made through a link with "(guest)".
+- Anyone who gets a share link can use it until you turn it off. A guest with an edit link can delete text.
+- Signing out doesn't remove the offline copies kept in that browser.
 - The server can't know about edits someone made offline until they reconnect.
 - The page stores the full edit history, so very old and busy documents will open more slowly.

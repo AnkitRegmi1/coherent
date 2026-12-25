@@ -6,4 +6,5 @@ export * from "./facts.ts";
 export * from "./history.ts";
 export * from "./messages.ts";
 export * from "./proposals.ts";
+export * from "./sharing.ts";
 export * from "./textChange.ts";

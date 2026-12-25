@@ -24,6 +24,7 @@ type Props = {
   doc: Y.Doc;
   awareness: Awareness;
   marks: BlockMarks;
+  canEdit?: boolean;
   onCursor: (cursor: Cursor) => void;
   onReady: (commands: EditorCommands) => void;
 };
@@ -56,7 +57,7 @@ function setKind(view: EditorView, kind: BlockKind) {
 }
 
 /** The page as one flowing text. Mount it only once the document has content. */
-export function Editor({ doc, awareness, marks, onCursor, onReady }: Props) {
+export function Editor({ doc, awareness, marks, canEdit = true, onCursor, onReady }: Props) {
   const place = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<EditorView>();
 
@@ -78,7 +79,13 @@ export function Editor({ doc, awareness, marks, onCursor, onReady }: Props) {
           keymap(baseKeymap),
         ],
       }),
-      attributes: { role: "textbox", "aria-multiline": "true", "aria-label": "Page" },
+      editable: () => canEdit,
+      attributes: {
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": "Page",
+        "aria-readonly": String(!canEdit),
+      },
       // The sync plugin can dispatch while the view is still being created,
       // and shortly after it is destroyed.
       dispatchTransaction(this: EditorView, transaction) {
@@ -99,7 +106,7 @@ export function Editor({ doc, awareness, marks, onCursor, onReady }: Props) {
       },
     });
     return () => created.destroy();
-  }, [doc, awareness, onCursor, onReady]);
+  }, [doc, awareness, canEdit, onCursor, onReady]);
 
   useEffect(() => {
     if (!view || view.isDestroyed) return;
@@ -116,7 +123,7 @@ export function Editor({ doc, awareness, marks, onCursor, onReady }: Props) {
   return (
     <>
       <div ref={place} />
-      <div aria-hidden className="min-h-32 cursor-text" onClick={focusEnd} />
+      {canEdit && <div aria-hidden className="min-h-32 cursor-text" onClick={focusEnd} />}
     </>
   );
 }

@@ -4,6 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const PORT = 3099;
+// A second server, set up the way it runs online.
+const ONLINE_PORT = 3098;
+
+const freshFolder = () => mkdtempSync(join(tmpdir(), "coherent-e2e-"));
 
 export default defineConfig({
   projects: [
@@ -23,11 +27,19 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   // Tests the built app, served the way it runs in Docker.
-  webServer: {
-    command: "corepack pnpm --dir ../web build && node src/main.ts",
-    cwd: "../apps/server",
-    port: PORT,
-    // A fresh database each time, so tests never touch real documents.
-    env: { PORT: String(PORT), DATA_DIR: mkdtempSync(join(tmpdir(), "coherent-e2e-")) },
-  },
+  // A fresh database each time, so tests never touch real documents.
+  webServer: [
+    {
+      command: "corepack pnpm --dir ../web build && node src/main.ts",
+      cwd: "../apps/server",
+      port: PORT,
+      env: { PORT: String(PORT), DATA_DIR: freshFolder() },
+    },
+    {
+      command: "node src/main.ts",
+      cwd: "../apps/server",
+      port: ONLINE_PORT,
+      env: { PORT: String(ONLINE_PORT), DATA_DIR: freshFolder(), OWNER_PASSWORD: "correct horse battery" },
+    },
+  ],
 });

@@ -6,6 +6,8 @@ export const ClientMessage = z.discriminatedUnion("type", [
     type: z.literal("HELLO"),
     documentId: z.string(),
     stateVector: z.base64(),
+    /** Sent by guests, who came in with a link. */
+    shareToken: z.string().max(100).optional(),
   }),
   z.object({
     type: z.literal("UPDATE"),

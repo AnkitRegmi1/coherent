@@ -9,6 +9,7 @@ const STATUS_LABELS: Record<Status, string> = {
   offline: "Offline",
   saving: "Saving…",
   saved: "All changes saved",
+  "no-access": "No access",
 };
 
 const KINDS: { kind: BlockKind; label: string }[] = [
@@ -22,26 +23,32 @@ type Props = {
   people: Person[];
   cursor: Cursor | undefined;
   commands: EditorCommands | undefined;
+  canEdit?: boolean;
+  children?: ReactNode;
 };
 
-export function TopBar({ status, myName, people, cursor, commands }: Props) {
+export function TopBar({ status, myName, people, cursor, commands, canEdit = true, children }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2 bg-paper px-5 py-3 text-sm lg:sticky lg:top-0 lg:z-10">
-      <div role="group" aria-label="Paragraph style" className="flex rounded-lg bg-ground p-0.5">
-        {KINDS.map(({ kind, label }) => (
-          <Tool key={kind} disabled={!cursor} pressed={cursor?.kind === kind} onClick={() => commands?.setKind(kind)}>
-            {label}
-          </Tool>
-        ))}
-      </div>
-      <div className="rounded-lg bg-ground p-0.5">
-        <Tool disabled={!cursor} pressed={cursor?.bold ?? false} onClick={() => commands?.toggleBold()}>
-          <strong>Bold</strong>
-        </Tool>
-      </div>
+      {canEdit && (
+        <>
+          <div role="group" aria-label="Paragraph style" className="flex rounded-lg bg-ground p-0.5">
+            {KINDS.map(({ kind, label }) => (
+              <Tool key={kind} disabled={!cursor} pressed={cursor?.kind === kind} onClick={() => commands?.setKind(kind)}>
+                {label}
+              </Tool>
+            ))}
+          </div>
+          <div className="rounded-lg bg-ground p-0.5">
+            <Tool disabled={!cursor} pressed={cursor?.bold ?? false} onClick={() => commands?.toggleBold()}>
+              <strong>Bold</strong>
+            </Tool>
+          </div>
+        </>
+      )}
       <p className="ml-auto flex items-center gap-2 pr-1 text-muted">
         <span aria-hidden className={`size-2 rounded-full ${status === "offline" ? "bg-marigold" : "bg-clear"}`} />
-        {STATUS_LABELS[status]}
+        {!canEdit && status === "saved" ? "View only" : STATUS_LABELS[status]}
       </p>
       <ul aria-label="People here" className="flex -space-x-1.5 sm:ml-3">
         <Avatar name={`${myName} (you)`} color="bg-pine" />
@@ -50,6 +57,7 @@ export function TopBar({ status, myName, people, cursor, commands }: Props) {
         ))}
         {people.length > 5 && <li className="pl-3 text-muted">+{people.length - 5}</li>}
       </ul>
+      {children}
     </div>
   );
 }

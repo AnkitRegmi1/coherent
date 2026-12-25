@@ -1,17 +1,6 @@
 import type { DocumentInfo } from "@coherent/protocol";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-
-async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    ...(body !== undefined && {
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  });
-  if (!response.ok) throw new Error(`The server answered ${response.status}`);
-  return (await response.json()) as T;
-}
+import { call } from "../api.ts";
 
 const LIST_KEY = "coherent-files";
 
@@ -60,24 +49,24 @@ export function useDocuments() {
     problem,
     create: () =>
       run("The file could not be created. Try again.", async () => {
-        const created = await call<DocumentInfo>("/api/documents", "POST", { title: "Untitled" });
+        const created = await call<DocumentInfo>("/api/documents", { method: "POST", body: { title: "Untitled" } });
         setDocuments((all = []) => [...all, created]);
         openDocument(created.id);
       }),
     rename: (id: string, title: string) =>
       run("The name could not be saved. Try again.", async () => {
-        const renamed = await call<DocumentInfo>(`/api/documents/${id}`, "PATCH", { title });
+        const renamed = await call<DocumentInfo>(`/api/documents/${id}`, { method: "PATCH", body: { title } });
         setDocuments((all = []) => all.map((one) => (one.id === id ? renamed : one)));
       }),
   };
 }
 
-/** The open file is part of the address, so each window can show a different one. */
+/** The open file is the part of the address after the #, so each window can show a different one. */
 export function openDocument(id: string): void {
   window.location.hash = id;
 }
 
-export function useOpenDocumentId(): string {
+export function useAddress(): string {
   return useSyncExternalStore(
     (listener) => {
       window.addEventListener("hashchange", listener);

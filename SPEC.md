@@ -25,7 +25,7 @@ The look of the app and its mascot, Tally the meerkat, are described in [docs/DE
 
 ## Later phases (direction agreed, details open)
 
-**Phase 2, use it together:** hosting, sign-in, share links, and "Can edit", "Can suggest" and "Can view" permissions. Suggestions from people go through the same validator as the AI's. Page locking and comments if time allows.
+**Phase 2, use it together:** hosting, sign-in, share links, and "Can edit", "Can suggest" and "Can view" permissions. *Built so far: an owner password, and share links with "Can edit" and "Can view".* Suggestions from people go through the same validator as the AI's. Page locking and comments if time allows.
 
 Phase 2 also adds a **shared whiteboard**, inspired by Wrike's: an open canvas with movable sticky notes, text, number cards, simple charts and mind maps, plus everyone's live cursors. Cards can show facts from the document, so they change when the fact changes. Voting, presenting, templates and PDF import are proposed for later, not agreed.
 
@@ -63,6 +63,7 @@ This is an analogy. There are no general branches, commit graph or three-way mer
 6. Accepting the same proposal twice produces one merge.
 7. The read-set comes from what the server sent to the AI, never from what the AI says it read.
 8. A block is identified by its stable ID, never its position.
+9. The server decides what a share link allows. A guest reaches one document, and never the AI, the history or another file.
 
 ## Decisions
 
@@ -92,6 +93,7 @@ Rich text, nested blocks, drag and drop, multiple servers, production permission
 
 - Validation shows that recorded inputs did not change. It does not show that the AI's text is true.
 - The server cannot see another person's offline edits. They may arrive after a merge and make it outdated.
-- There is no sign-in, so the server only answers pages opened on the same computer. Names in the history are not verified.
-- Everyone who uses the same server shares its AI key.
+- There is one owner and no accounts. Without a password, the server only answers pages opened on the same computer.
+- Names are not verified. Edits made through a share link are marked "(guest)" in the history.
+- Only the owner can use the AI, with the key saved on the server.
 - Accepting a suggestion can lose bold in the words it replaces.
