@@ -21,7 +21,7 @@ function report(status: Status, state: SuggestionState): Report {
     case "thinking":
       return { mood: "thinking", title: "The AI is writing.", details: ["Keep working. I noted what it read."] };
     case "failed":
-      return { mood: "calm", title: "The AI couldn’t write a suggestion.", details: ["Your document is unchanged. Try asking again."] };
+      return { mood: "calm", title: "The AI couldn’t write a suggestion.", details: [state.problem, "Your document is unchanged."] };
     case "ready": {
       if (state.problem) {
         return { mood: "ready", title: state.problem, details: ["Your document is unchanged. Please try again."] };

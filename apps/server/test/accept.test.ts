@@ -29,7 +29,7 @@ async function start() {
 
   const app = express();
   app.use(express.json());
-  app.use(proposalRoutes(rooms, storage, createFakeAi(0)));
+  app.use(proposalRoutes(rooms, storage, () => createFakeAi(0)));
   await new Promise<void>((ready) => {
     http = app.listen(0, "127.0.0.1", () => ready());
   });

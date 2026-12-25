@@ -40,7 +40,7 @@ export async function createProposal(
   }
   const writeSet = [fingerprint(target)];
 
-  const newText = await ai.rewrite({
+  const { text: newText, reasons } = await ai.rewrite({
     instruction: request.instruction,
     target,
     sources,
@@ -56,6 +56,11 @@ export async function createProposal(
     ...(request.replaces !== undefined && { replaces: request.replaces }),
     readSet,
     writeSet,
+    // The AI can be wrong about its own answer, so keep only what adds up.
+    reasons: reasons.filter(
+      ({ phrase, blockId }) =>
+        phrase !== "" && newText.includes(phrase) && sources.some(({ id }) => id === blockId),
+    ),
     operations: [{ kind: "replaceBlockText", blockId: target.id, newText }],
   };
 }

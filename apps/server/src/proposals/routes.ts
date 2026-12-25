@@ -2,6 +2,7 @@ import { AcceptRequest, CreateProposalRequest, toBase64 } from "@coherent/protoc
 import { Router } from "express";
 import * as Y from "yjs";
 import type { AiProvider } from "../ai/provider.ts";
+import { sendAiError } from "../ai/routes.ts";
 import type { Storage } from "../persistence/journal.ts";
 import { broadcast, type Rooms } from "../rooms/rooms.ts";
 import { checkProposal } from "./checkProposal.ts";
@@ -11,7 +12,7 @@ import { createMergeEdit } from "./mergeProposal.ts";
 export function proposalRoutes(
   rooms: Rooms,
   storage: Storage,
-  ai: AiProvider,
+  getAi: () => AiProvider,
 ): Router {
   const router = Router();
   const { proposals } = storage;
@@ -37,7 +38,7 @@ export function proposalRoutes(
       return;
     }
     try {
-      const proposal = await createProposal(room.id, room.doc, ai, body.data);
+      const proposal = await createProposal(room.id, room.doc, getAi(), body.data);
       proposals.save(proposal);
       response.status(201).json(proposal);
     } catch (error) {
@@ -45,8 +46,7 @@ export function proposalRoutes(
         response.status(404).json({ error: "UNKNOWN_BLOCK" });
         return;
       }
-      console.error("The AI could not make a suggestion:", error);
-      response.status(502).json({ error: "AI_FAILED" });
+      sendAiError(response, error);
     }
   });
 

@@ -4,6 +4,7 @@ import type {
   MergeDecision,
   Proposal,
 } from "@coherent/protocol";
+import { describeAiError } from "../ai/describeAiError.ts";
 import { useCallback, useEffect, useState } from "react";
 
 /** Throws on failure, except for the `expected` status code. */
@@ -15,17 +16,18 @@ async function post(path: string, body?: unknown, expected?: number): Promise<un
       body: JSON.stringify(body),
     }),
   });
+  const answer = (await response.json()) as unknown;
   if (!response.ok && response.status !== expected) {
-    throw new Error(`The server answered ${response.status}`);
+    throw new Error(describeAiError((answer as { error?: unknown }).error));
   }
-  return response.json();
+  return answer;
 }
 
 export type SuggestionState =
   | { step: "writing" }
   | { step: "choosing"; targetId: string; sourceIds: string[]; replaces?: string }
   | { step: "thinking"; request: CreateProposalRequest }
-  | { step: "failed"; request: CreateProposalRequest }
+  | { step: "failed"; request: CreateProposalRequest; problem: string }
   | {
       step: "ready";
       proposal: Proposal;
@@ -78,7 +80,11 @@ export function useSuggestion(documentId: string, online: boolean, myName: strin
       setState({ step: "ready", proposal: answer as Proposal });
     } catch (error) {
       console.error(error);
-      setState({ step: "failed", request });
+      setState({
+        step: "failed",
+        request,
+        problem: error instanceof Error ? error.message : "Something went wrong.",
+      });
     }
   }
 

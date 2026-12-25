@@ -1,3 +1,4 @@
+export * from "./ai.ts";
 export * from "./base64.ts";
 export * from "./document.ts";
 export * from "./documents.ts";

@@ -1,4 +1,5 @@
 import type { DocumentInfo } from "@coherent/protocol";
+import { AiSettingsButton } from "../ai/AiSettingsButton.tsx";
 
 type Props = {
   documents: DocumentInfo[];
@@ -54,6 +55,7 @@ export function FileList({
           className="mt-1 block w-full rounded-lg border border-line bg-paper px-3 py-1.5 text-ink"
         />
       </label>
+      <AiSettingsButton />
     </nav>
   );
 }

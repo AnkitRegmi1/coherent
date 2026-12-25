@@ -1,4 +1,5 @@
-import type { BlockSnapshot } from "@coherent/core/model";
+import type { BlockFingerprint, BlockSnapshot } from "@coherent/core/model";
+import type { Reason } from "@coherent/protocol";
 import { useState, type FormEvent } from "react";
 import { blockName } from "../blockName.ts";
 import { PRIMARY, SECONDARY } from "../buttonStyles.ts";
@@ -131,9 +132,33 @@ export function AiPanel({ blocks, selected, ready, suggestion }: Props) {
               </li>
             ))}
           </ul>
+          {state.proposal.reasons && state.proposal.reasons.length > 0 && (
+            <Reasons reasons={state.proposal.reasons} facts={state.proposal.readSet} />
+          )}
           <p className="mt-2 text-muted">If any of this changes, the suggestion can’t be accepted.</p>
         </>
       )}
     </div>
+  );
+}
+
+type ReasonsProps = { reasons: readonly Reason[]; facts: readonly BlockFingerprint[] };
+
+function Reasons({ reasons, facts }: ReasonsProps) {
+  return (
+    <>
+      <h3 className="mt-3 font-semibold">Why it says this</h3>
+      <ul className="mt-1.5 space-y-2">
+        {reasons.map(({ phrase, blockId }, index) => (
+          <li key={index} className="wrap-anywhere">
+            “{phrase}”
+            <br />
+            <span className="text-muted">
+              from “{blockName(facts.find((fact) => fact.blockId === blockId)?.textAtRead ?? "")}”
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

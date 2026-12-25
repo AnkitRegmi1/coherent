@@ -32,7 +32,7 @@ test("fingerprints what the AI saw, even if someone types meanwhile", async () =
     model: "test-ai",
     rewrite: async () => {
       setBlockText(doc, "requirements", "Launch date: March 15");
-      return "A new summary";
+      return { text: "A new summary", reasons: [] };
     },
   };
   const proposal = await createProposal("demo", doc, slowAi, request);
@@ -52,4 +52,20 @@ test("refuses a block that does not exist", async () => {
       sourceBlockIds: ["missing"],
     }),
   ).rejects.toThrow(UnknownBlockError);
+});
+
+test("keeps only reasons that match the text and what the AI was given", async () => {
+  const ai: AiProvider = {
+    model: "test-ai",
+    rewrite: async () => ({
+      text: "We launch on March 1.",
+      reasons: [
+        { phrase: "March 1", blockId: "requirements" },
+        { phrase: "April 2", blockId: "requirements" },
+        { phrase: "launch", blockId: "notes" },
+      ],
+    }),
+  };
+  const proposal = await createProposal("demo", doc, ai, request);
+  expect(proposal.reasons).toEqual([{ phrase: "March 1", blockId: "requirements" }]);
 });

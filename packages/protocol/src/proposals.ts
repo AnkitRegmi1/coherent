@@ -17,6 +17,9 @@ export const AcceptRequest = z.object({
   approvedBy: z.string().trim().min(1).max(40),
 });
 
+/** Words in a suggestion, and the block they came from. */
+export type Reason = { readonly phrase: string; readonly blockId: string };
+
 /** An AI suggestion. It is not part of the document until accepted. */
 export type Proposal = ProposalForValidation & {
   readonly id: string;
@@ -24,4 +27,5 @@ export type Proposal = ProposalForValidation & {
   readonly model: string;
   readonly createdAt: string;
   readonly replaces?: string;
+  readonly reasons?: readonly Reason[];
 };

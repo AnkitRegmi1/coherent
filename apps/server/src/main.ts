@@ -13,7 +13,8 @@ import {
   removeAwarenessStates,
 } from "y-protocols/awareness";
 import * as Y from "yjs";
-import { createFakeAi } from "./ai/provider.ts";
+import { aiRoutes } from "./ai/routes.ts";
+import { openAiSettings } from "./ai/settings.ts";
 import { documentRoutes } from "./documents/routes.ts";
 import { historyRoutes } from "./history/routes.ts";
 import { openStorage } from "./persistence/journal.ts";
@@ -29,6 +30,8 @@ const WEB_FILES = join(import.meta.dirname, "../../web/dist");
 const storage = openStorage(join(DATA_DIR, "coherent.sqlite"));
 
 const rooms = createRooms(storage);
+
+const aiSettings = openAiSettings(join(DATA_DIR, "ai-settings.json"));
 
 // Which room each browser window is in.
 const roomOf = new Map<WebSocket, Room>();
@@ -114,8 +117,9 @@ app.use((request, response, next) => {
 });
 app.use(express.json());
 app.use("/api", documentRoutes(storage));
+app.use("/api", aiRoutes(aiSettings));
 app.use("/api", historyRoutes(storage));
-app.use("/api", proposalRoutes(rooms, storage, createFakeAi()));
+app.use("/api", proposalRoutes(rooms, storage, aiSettings.getProvider));
 // The built page, if there is one. During development Vite serves it instead.
 app.use(express.static(WEB_FILES));
 const httpServer = createServer(app);
