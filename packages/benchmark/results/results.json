@@ -1,0 +1,28 @@
+{
+  "seed": 1,
+  "cases": 10000,
+  "shouldBlock": 3677,
+  "fine": 6323,
+  "results": [
+    {
+      "policy": "No check",
+      "missed": 3677,
+      "falseAlarms": 0
+    },
+    {
+      "policy": "Only the paragraph being changed",
+      "missed": 2305,
+      "falseAlarms": 0
+    },
+    {
+      "policy": "Any change on the page",
+      "missed": 0,
+      "falseAlarms": 3820
+    },
+    {
+      "policy": "What the AI read (Coherent)",
+      "missed": 45,
+      "falseAlarms": 434
+    }
+  ]
+}

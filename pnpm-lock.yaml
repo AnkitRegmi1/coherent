@@ -142,6 +142,22 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/benchmark:
+    dependencies:
+      '@coherent/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.5)(vite@8.4.6(@types/node@24.19.5)(jiti@2.7.0))
+
   packages/core:
     devDependencies:
       '@types/node':
