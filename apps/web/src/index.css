@@ -8,6 +8,7 @@
   --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
   --color-pine: #14503f;
   --color-pine-light: #1d6a54;
+  --color-pine-deep: #0f3d31;
   --color-ink: #17261f;
   --color-muted: #526059;
   --color-paper: #ffffff;
@@ -56,6 +57,13 @@
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.4;
+}
+
+/* The editor adds this next to a cursor at the end of a line. */
+.ProseMirror .ProseMirror-separator {
+  display: inline;
+  width: 0;
+  height: 0;
 }
 
 .ProseMirror strong {

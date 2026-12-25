@@ -48,7 +48,7 @@ export function AiPanel({ blocks, selected, ready, suggestion, factCheck }: Prop
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-paper p-5 text-sm">
+    <div className="rounded-2xl bg-paper p-5 shadow-sm shadow-pine/10 text-sm">
       {(state.step === "writing" || state.step === "accepted") && (
         <>
           <h2 className="font-display text-xl font-semibold">What do you need?</h2>

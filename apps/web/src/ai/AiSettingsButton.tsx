@@ -39,7 +39,8 @@ export function AiSettingsButton() {
   const [busy, setBusy] = useState<string>();
   const [problem, setProblem] = useState<string>();
 
-  const baseUrl = SERVICES.find(({ name }) => name === service)?.baseUrl ?? address.trim();
+  const name = settings?.model ?? "Practice AI";
+  const baseUrl = SERVICES.find((one) => one.name === service)?.baseUrl ?? address.trim();
   const keepsKey = settings?.hasKey === true && settings.baseUrl === baseUrl && apiKey === "";
   const connection = { baseUrl, ...(!keepsKey && { apiKey }) };
 
@@ -90,13 +91,18 @@ export function AiSettingsButton() {
 
   return (
     <>
-      <div className="mt-4 px-3 text-sm text-muted">
-        AI
-        <button onClick={open} className="mt-1 block w-full truncate rounded-lg border border-line bg-paper px-3 py-1.5 text-left text-ink hover:border-pine">
-          {settings?.model ?? "Practice AI"}
-        </button>
-      </div>
-      <dialog ref={dialog} aria-label="Connect an AI" className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-paper p-6 text-sm text-ink backdrop:bg-ink/40">
+      <button
+        onClick={open}
+        aria-label={`AI: ${name}`}
+        className="mx-3 mt-3 flex items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-white/8"
+      >
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-white/14 text-sm font-semibold">AI</span>
+        <span className="min-w-0 flex-1 text-xs text-white/70">
+          AI in use
+          <span className="block truncate text-[15px] font-semibold text-white">{name}</span>
+        </span>
+      </button>
+      <dialog ref={dialog} aria-label="Connect an AI" className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-paper p-6 text-sm text-ink scheme-light backdrop:bg-ink/40">
         <form onSubmit={save}>
           <h2 className="font-display text-2xl font-semibold">Connect an AI</h2>
           <p className="mt-1 text-muted">

@@ -6,7 +6,7 @@ People edit a shared document together, including offline. AI contributes throug
 
 ## Phase 1 scope (agreed 2026-12-24)
 
-Phase 1 is what [the clickable preview](docs/final-version-preview.html) shows:
+**Status: built.** Phase 1 is what [the clickable preview](docs/final-version-preview.html) shows:
 
 1. People write together live and can see each other's cursors.
 2. Writing feels like one page, with headings and bold text.
@@ -92,4 +92,6 @@ Rich text, nested blocks, drag and drop, multiple servers, production permission
 
 - Validation shows that recorded inputs did not change. It does not show that the AI's text is true.
 - The server cannot see another person's offline edits. They may arrive after a merge and make it outdated.
-- Clients are trusted, so this is not safe to expose to the public internet.
+- There is no sign-in, so the server only answers pages opened on the same computer. Names in the history are not verified.
+- Everyone who uses the same server shares its AI key.
+- Accepting a suggestion can lose bold in the words it replaces.

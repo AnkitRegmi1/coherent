@@ -27,7 +27,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5180. To try it as two people, open a second window in private mode and change the name on the left.
+Open http://localhost:5180. To try it as two people, open a second window in private mode and change the name at the bottom left.
 
 Or use Docker:
 
@@ -38,7 +38,7 @@ docker run -p 127.0.0.1:3001:3001 -v coherent-data:/data coherent
 
 Then open http://localhost:3001.
 
-It starts with a practice AI that needs no key and only repeats your facts. To connect a real one, click **Practice AI** on the left.
+It starts with a practice AI that needs no key and only repeats your facts. To connect a real one, click **Practice AI** at the bottom left.
 
 ## How it works
 

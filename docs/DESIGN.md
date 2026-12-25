@@ -29,16 +29,17 @@ Rules:
 
 | Name | Value | Used for |
 |---|---|---|
-| Pine | `#14503F` | The name, the open file, main buttons |
+| Pine | `#14503F` | Main buttons, your initial in the top bar |
+| Deep pine | `#0F3D31` | The frame around the app, with the files on it |
 | Ink | `#17261F` | Text |
 | Paper | `#FFFFFF` | The document and cards |
-| Ground | `#EFF4EF` | The columns on both sides |
-| Marigold | `#F6B73C` | Tally, and anything she is watching |
+| Ground | `#EFF4EF` | The AI column |
+| Marigold | `#F6B73C` | Tally, anything she is watching, the open file, the logo's dot, the keyboard focus outline |
 | Person | `#7A3BD1` | Other people: their initials, and where they are |
 | Clear | `#1F7A55` | Safe, added text |
 | Removed | `#A8324A` | Removed text, errors |
 
-**Marigold means "look here".** Do not use it for anything else.
+**Marigold means "look here".** Keep it to small marks and warnings, so it still stands out.
 
 ## Type
 
@@ -49,7 +50,10 @@ Rules:
 ## Layout
 
 - The app fills the whole window in three columns: files, the open document, and the AI.
-- The document is the widest and brightest column. The other two are quieter.
+- The document is the widest and brightest column. The AI column is quieter.
+- Deep pine frames the window. The document and the AI column share one rounded sheet on top of it.
+- In the file list, the open file has a solid marigold dot and the others have a ring, like the two dots of the logo. Your name stays at the bottom.
+- The logo is a C drawn as the thread: a line that joins a fact to the text that uses it.
 - Tally stands on the AI card's top edge.
 
 ## The thread

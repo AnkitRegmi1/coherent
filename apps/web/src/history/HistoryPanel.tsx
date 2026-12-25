@@ -32,7 +32,7 @@ export function HistoryPanel({ documentId, saved, onClose }: Props) {
   }, [documentId, saved]);
 
   return (
-    <section aria-label="History" className="rounded-2xl border border-line bg-paper p-5 text-sm">
+    <section aria-label="History" className="rounded-2xl bg-paper p-5 text-sm shadow-sm shadow-pine/10">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-xl font-semibold">History</h2>
         <button onClick={onClose} className={SECONDARY}>Close</button>

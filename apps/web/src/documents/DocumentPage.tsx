@@ -129,7 +129,7 @@ export function DocumentPage({ info, myName, onRename }: Props) {
     <>
       <main className="bg-paper lg:overflow-y-auto">
         <TopBar status={status} myName={myName} people={people} cursor={selected && cursor} commands={commands} />
-        <div className="mx-auto max-w-2xl px-4 py-10 lg:py-14">
+        <div className="mx-auto max-w-2xl px-4 py-10 lg:py-12">
           <Title key={info.title} title={info.title} onRename={onRename} />
           {isNew && <StartingPoints onChoose={applyTemplate} />}
           {blocks.length > 0 && (
@@ -149,7 +149,7 @@ export function DocumentPage({ info, myName, onRename }: Props) {
         </div>
       </main>
 
-      <aside aria-label="AI" className="border-t border-line bg-ground px-4 pb-8 lg:overflow-y-auto lg:border-t-0 lg:border-l">
+      <aside aria-label="AI" className="bg-ground px-4 pb-8 lg:overflow-y-auto">
         <Lookout status={status} state={state} factCheck={factCheck.state} />
         {showHistory ? (
           <HistoryPanel documentId={info.id} saved={ready} onClose={() => setShowHistory(false)} />
@@ -198,7 +198,7 @@ function Title({ title, onRename }: { title: string; onRename: (title: string) =
         if (next === "") event.target.value = title;
         else if (next !== title) onRename(next);
       }}
-      className="mb-7 ml-7 w-[calc(100%-1.75rem)] rounded-lg px-3 py-1 font-display text-4xl font-semibold outline-none hover:bg-ground/50 focus:bg-ground/70 sm:text-5xl"
+      className="mb-7 ml-7 w-[calc(100%-1.75rem)] rounded-lg px-3 py-1 font-display text-4xl font-semibold tracking-tight outline-none hover:bg-ground/50 focus:bg-ground/70 sm:text-5xl"
     />
   );
 }

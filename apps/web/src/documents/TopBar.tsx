@@ -26,15 +26,19 @@ type Props = {
 
 export function TopBar({ status, myName, people, cursor, commands }: Props) {
   return (
-    <div className="flex flex-wrap items-center gap-1 border-b border-line bg-paper px-4 py-2.5 text-sm lg:sticky lg:top-0 lg:z-10">
-      {KINDS.map(({ kind, label }) => (
-        <Tool key={kind} disabled={!cursor} pressed={cursor?.kind === kind} onClick={() => commands?.setKind(kind)}>
-          {label}
+    <div className="flex flex-wrap items-center gap-2 bg-paper px-5 py-3 text-sm lg:sticky lg:top-0 lg:z-10">
+      <div role="group" aria-label="Paragraph style" className="flex rounded-lg bg-ground p-0.5">
+        {KINDS.map(({ kind, label }) => (
+          <Tool key={kind} disabled={!cursor} pressed={cursor?.kind === kind} onClick={() => commands?.setKind(kind)}>
+            {label}
+          </Tool>
+        ))}
+      </div>
+      <div className="rounded-lg bg-ground p-0.5">
+        <Tool disabled={!cursor} pressed={cursor?.bold ?? false} onClick={() => commands?.toggleBold()}>
+          <strong>Bold</strong>
         </Tool>
-      ))}
-      <Tool disabled={!cursor} pressed={cursor?.bold ?? false} onClick={() => commands?.toggleBold()}>
-        <strong>Bold</strong>
-      </Tool>
+      </div>
       <p className="ml-auto flex items-center gap-2 pr-1 text-muted">
         <span aria-hidden className={`size-2 rounded-full ${status === "offline" ? "bg-marigold" : "bg-clear"}`} />
         {STATUS_LABELS[status]}
@@ -65,7 +69,7 @@ function Tool({ disabled, pressed, onClick, children }: ToolProps) {
       // Keeps focus in the editor.
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
-      className="rounded-md px-3 py-1.5 hover:bg-ground disabled:opacity-40 aria-pressed:bg-ground aria-pressed:font-semibold"
+      className="rounded-md px-3 py-1 text-muted transition-colors enabled:hover:text-ink disabled:opacity-60 aria-pressed:bg-paper aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:shadow-sm"
     >
       {children}
     </button>

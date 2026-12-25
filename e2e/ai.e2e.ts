@@ -32,7 +32,7 @@ test.afterAll(() => new Promise((closed) => service.close(closed)));
 test("connects an AI with a key, and says where each fact came from", async ({ browser }) => {
   const page = await openAs(browser, "Ankit");
   await newDocument(page, LAUNCH);
-  await button(page, "Practice AI").click();
+  await button(page, "AI: Practice AI").click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Service").selectOption("Another service");
   await form.getByLabel(/Address/).fill(address);
@@ -54,7 +54,7 @@ test("connects an AI with a key, and says where each fact came from", async ({ b
   await expect(tally(page)).toContainText("It’s in your document");
   await expect(block(page, 1)).toHaveText("We launch on March 1.");
 
-  await button(page, "test-model").click();
+  await button(page, "AI: test-model").click();
   await button(page, "Remove key").click();
-  await expect(button(page, "Practice AI")).toBeVisible();
+  await expect(button(page, "AI: Practice AI")).toBeVisible();
 });
