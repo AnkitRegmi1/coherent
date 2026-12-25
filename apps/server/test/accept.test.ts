@@ -25,8 +25,7 @@ let http: Server;
 let address: string;
 let sent: string[];
 
-beforeEach(async () => {
-  folder = mkdtempSync(join(tmpdir(), "coherent-"));
+async function start() {
   storage = openStorage(join(folder, "test.sqlite"));
   const rooms = createRooms(storage);
   room = rooms.get(FIRST_DOCUMENT.id)!;
@@ -36,16 +35,30 @@ beforeEach(async () => {
 
   const app = express();
   app.use(express.json());
-  app.use(proposalRoutes(rooms, createFakeAi(0)));
+  app.use(proposalRoutes(rooms, storage, createFakeAi(0)));
   await new Promise<void>((ready) => {
     http = app.listen(0, "127.0.0.1", () => ready());
   });
   address = `http://127.0.0.1:${(http.address() as AddressInfo).port}`;
+}
+
+async function stop() {
+  await new Promise((closed) => http.close(closed));
+  storage.close();
+}
+
+async function restart() {
+  await stop();
+  await start();
+}
+
+beforeEach(async () => {
+  folder = mkdtempSync(join(tmpdir(), "coherent-"));
+  await start();
 });
 
 afterEach(async () => {
-  await new Promise((closed) => http.close(closed));
-  storage.close();
+  await stop();
   rmSync(folder, { recursive: true, force: true });
 });
 
@@ -58,11 +71,12 @@ async function post(path: string, body: unknown = {}) {
   return { status: response.status, body: await response.json() };
 }
 
-async function ask(): Promise<Proposal> {
+async function ask(replaces?: string): Promise<Proposal> {
   const answer = await post(`/documents/${FIRST_DOCUMENT.id}/proposals`, {
     instruction: "Use the launch date",
     targetBlockId: "summary",
     sourceBlockIds: ["requirements"],
+    replaces,
   });
   return answer.body as Proposal;
 }
@@ -124,4 +138,43 @@ test("if saving fails, nobody sees the change and it can be tried again", async 
 
   room.journal.append = append;
   expect((await post(`/proposals/${proposal.id}/accept`)).status).toBe(200);
+});
+
+test("saves the edit and the status together, or not at all", async () => {
+  const proposal = await ask();
+  const before = savedEdits();
+  expect(() =>
+    storage.transaction(() => {
+      room.journal.append(new Uint8Array([0, 0]));
+      storage.proposals.setStatus(proposal.id, "merged");
+      throw new Error("The power went out");
+    }),
+  ).toThrow();
+
+  expect(savedEdits()).toBe(before);
+  expect(storage.proposals.get(proposal.id)?.status).toBe("open");
+});
+
+const getOpen = async () =>
+  (await fetch(`${address}/documents/${FIRST_DOCUMENT.id}/proposals/open`)).json();
+
+test("an open suggestion can still be answered after a restart", async () => {
+  const proposal = await ask();
+  await restart();
+  expect(await getOpen()).toEqual(proposal);
+  expect((await post(`/proposals/${proposal.id}/accept`)).status).toBe(200);
+
+  await restart();
+  expect(await getOpen()).toBeNull();
+  expect((await post(`/proposals/${proposal.id}/accept`)).status).toBe(409);
+});
+
+test("another try replaces the earlier suggestion without changing it", async () => {
+  const first = await ask();
+  const second = await ask(first.id);
+  expect(await getOpen()).toEqual(second);
+  expect(storage.proposals.get(first.id)).toEqual(first);
+
+  await post(`/proposals/${second.id}/reject`);
+  expect(await getOpen()).toBeNull();
 });

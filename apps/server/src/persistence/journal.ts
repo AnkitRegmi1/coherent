@@ -2,6 +2,7 @@ import type { DocumentInfo } from "@coherent/protocol";
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { createProposalStore, type ProposalStore } from "./proposals.ts";
 
 /** Append-only log of Yjs updates for one document. */
 export type Journal = {
@@ -16,6 +17,9 @@ export type Storage = {
   createDocument: (document: DocumentInfo) => void;
   renameDocument: (id: string, title: string) => boolean;
   journalFor: (id: string) => Journal;
+  readonly proposals: ProposalStore;
+  /** Saves everything `action` writes, or nothing if it throws. */
+  transaction: (action: () => void) => void;
   close: () => void;
 };
 
@@ -64,15 +68,22 @@ export function openStorage(file: string): Storage {
       },
       readAll: () => selectEdits.all(id).map((row) => row.update_blob),
     }),
+    proposals: createProposalStore(database),
+    transaction: (action) => database.transaction(action)(),
     close: () => {
       database.close();
     },
   };
 }
 
-/** Creates the schema, or migrates a single-document database. */
+/** Runs the migrations this database has not had yet. */
 function prepareTables(database: Database.Database): void {
-  if (database.pragma("user_version", { simple: true }) !== 0) return;
+  const version = Number(database.pragma("user_version", { simple: true }));
+  if (version < 1) addDocuments(database);
+  if (version < 2) addProposals(database);
+}
+
+function addDocuments(database: Database.Database): void {
   database.transaction(() => {
     database.exec(`
       CREATE TABLE IF NOT EXISTS document_updates (
@@ -95,5 +106,22 @@ function prepareTables(database: Database.Database): void {
       .prepare("INSERT INTO documents (id, title) VALUES (?, ?)")
       .run(FIRST_DOCUMENT.id, FIRST_DOCUMENT.title);
     database.pragma("user_version = 1");
+  })();
+}
+
+function addProposals(database: Database.Database): void {
+  database.transaction(() => {
+    database.exec(`
+      CREATE TABLE proposals (
+        id       TEXT PRIMARY KEY,
+        doc_id   TEXT NOT NULL REFERENCES documents (id),
+        status   TEXT NOT NULL,
+        replaces TEXT REFERENCES proposals (id),
+        content  TEXT NOT NULL
+      );
+      CREATE INDEX proposals_by_document ON proposals (doc_id, status);
+      CREATE INDEX proposals_by_replaced ON proposals (replaces);
+    `);
+    database.pragma("user_version = 2");
   })();
 }

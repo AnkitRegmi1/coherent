@@ -9,7 +9,7 @@ type Props = {
 };
 
 export function InlineSuggestion({ state, connected, suggestion }: Props) {
-  const { request, proposal } = state;
+  const { proposal } = state;
   const blocked = state.step === "blocked";
   const before = proposal.writeSet[0]?.textAtRead ?? "";
   const after = proposal.operations[0]?.newText ?? "";
@@ -33,19 +33,19 @@ export function InlineSuggestion({ state, connected, suggestion }: Props) {
       </p>
       <div className="flex flex-wrap gap-2">
         {blocked ? (
-          <button disabled={!connected} onClick={() => void suggestion.ask(request)} className={PRIMARY}>
+          <button disabled={!connected} onClick={() => void suggestion.tryAgain(proposal)} className={PRIMARY}>
             Try again with the new facts
           </button>
         ) : (
-          <button disabled={!connected} onClick={() => void suggestion.accept(request, proposal)} className={PRIMARY}>
+          <button disabled={!connected} onClick={() => void suggestion.accept(proposal)} className={PRIMARY}>
             Accept
           </button>
         )}
-        <button disabled={!connected} onClick={() => void suggestion.reject(request, proposal)} className={SECONDARY}>
+        <button disabled={!connected} onClick={() => void suggestion.reject(proposal)} className={SECONDARY}>
           Reject
         </button>
         <button
-          onClick={() => suggestion.choose(request.targetBlockId, request.sourceBlockIds)}
+          onClick={() => suggestion.changeRequest(proposal)}
           className={SECONDARY}
         >
           Change the request

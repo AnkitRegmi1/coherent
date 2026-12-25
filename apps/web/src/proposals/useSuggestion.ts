@@ -4,7 +4,7 @@ import type {
   MergeDecision,
   Proposal,
 } from "@coherent/protocol";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /** Throws on failure, except for the `expected` status code. */
 async function post(path: string, body?: unknown, expected?: number): Promise<unknown> {
@@ -23,38 +23,65 @@ async function post(path: string, body?: unknown, expected?: number): Promise<un
 
 export type SuggestionState =
   | { step: "writing" }
-  | { step: "choosing"; targetId: string; sourceIds: string[] }
+  | { step: "choosing"; targetId: string; sourceIds: string[]; replaces?: string }
   | { step: "thinking"; request: CreateProposalRequest }
   | { step: "failed"; request: CreateProposalRequest }
   | {
       step: "ready";
-      request: CreateProposalRequest;
       proposal: Proposal;
       problem?: string;
     }
   | {
       step: "blocked";
-      request: CreateProposalRequest;
       proposal: Proposal;
       conflicts: readonly MergeConflict[];
     }
   | { step: "accepted" };
 
+/** The request that leads to another try at the same suggestion. */
+function requestAgain(proposal: Proposal): CreateProposalRequest {
+  const targetBlockId = proposal.writeSet[0]!.blockId;
+  return {
+    instruction: proposal.instruction,
+    targetBlockId,
+    sourceBlockIds: proposal.readSet
+      .map((note) => note.blockId)
+      .filter((id) => id !== targetBlockId),
+    replaces: proposal.id,
+  };
+}
+
 export function useSuggestion(documentId: string) {
   const [state, setState] = useState<SuggestionState>({ step: "writing" });
+
+  // Pick up a suggestion that was still waiting for an answer.
+  useEffect(() => {
+    let left = false;
+    async function load() {
+      const response = await fetch(`/api/documents/${documentId}/proposals/open`);
+      if (!response.ok) throw new Error(`The server answered ${response.status}`);
+      const proposal = (await response.json()) as Proposal | null;
+      if (left || !proposal) return;
+      setState((now) => (now.step === "writing" ? { step: "ready", proposal } : now));
+    }
+    load().catch((error: unknown) => console.error(error));
+    return () => {
+      left = true;
+    };
+  }, [documentId]);
 
   async function ask(request: CreateProposalRequest) {
     setState({ step: "thinking", request });
     try {
       const answer = await post(`/api/documents/${documentId}/proposals`, request);
-      setState({ step: "ready", request, proposal: answer as Proposal });
+      setState({ step: "ready", proposal: answer as Proposal });
     } catch (error) {
       console.error(error);
       setState({ step: "failed", request });
     }
   }
 
-  async function accept(request: CreateProposalRequest, proposal: Proposal) {
+  async function accept(proposal: Proposal) {
     try {
       // Both 200 and 409 return a decision.
       const answer = await post(`/api/proposals/${proposal.id}/accept`, undefined, 409);
@@ -62,21 +89,21 @@ export function useSuggestion(documentId: string) {
       setState(
         decision.safe
           ? { step: "accepted" }
-          : { step: "blocked", request, proposal, conflicts: decision.conflicts },
+          : { step: "blocked", proposal, conflicts: decision.conflicts },
       );
     } catch (error) {
       console.error(error);
-      setState({ step: "ready", request, proposal, problem: "I couldn’t accept that." });
+      setState({ step: "ready", proposal, problem: "I couldn’t accept that." });
     }
   }
 
-  async function reject(request: CreateProposalRequest, proposal: Proposal) {
+  async function reject(proposal: Proposal) {
     try {
       await post(`/api/proposals/${proposal.id}/reject`);
       setState({ step: "writing" });
     } catch (error) {
       console.error(error);
-      setState({ step: "ready", request, proposal, problem: "I couldn’t reject that." });
+      setState({ step: "ready", proposal, problem: "I couldn’t reject that." });
     }
   }
 
@@ -85,8 +112,23 @@ export function useSuggestion(documentId: string) {
     ask,
     accept,
     reject,
+    tryAgain: (proposal: Proposal) => ask(requestAgain(proposal)),
+    changeRequest: (proposal: Proposal) => {
+      const { targetBlockId, sourceBlockIds } = requestAgain(proposal);
+      setState({
+        step: "choosing",
+        targetId: targetBlockId,
+        sourceIds: sourceBlockIds,
+        replaces: proposal.id,
+      });
+    },
     choose: (targetId: string, sourceIds: string[]) =>
-      setState({ step: "choosing", targetId, sourceIds }),
+      setState((now) => ({
+        step: "choosing",
+        targetId,
+        sourceIds,
+        ...(now.step === "choosing" && now.replaces && { replaces: now.replaces }),
+      })),
     cancel: () => setState({ step: "writing" }),
   };
 }

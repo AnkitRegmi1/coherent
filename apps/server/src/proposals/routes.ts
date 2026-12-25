@@ -1,16 +1,24 @@
-import { CreateProposalRequest, toBase64, type Proposal } from "@coherent/protocol";
+import { CreateProposalRequest, toBase64 } from "@coherent/protocol";
 import { Router } from "express";
 import * as Y from "yjs";
 import type { AiProvider } from "../ai/provider.ts";
+import type { Storage } from "../persistence/journal.ts";
 import { broadcast, type Rooms } from "../rooms/rooms.ts";
 import { checkProposal } from "./checkProposal.ts";
 import { createProposal, UnknownBlockError } from "./createProposal.ts";
 import { createMergeEdit } from "./mergeProposal.ts";
 
-export function proposalRoutes(rooms: Rooms, ai: AiProvider): Router {
+export function proposalRoutes(
+  rooms: Rooms,
+  storage: Storage,
+  ai: AiProvider,
+): Router {
   const router = Router();
-  // In memory only, so a restart clears it.
-  const proposals = new Map<string, Proposal>();
+  const { proposals } = storage;
+
+  router.get("/documents/:id/proposals/open", (request, response) => {
+    response.json(proposals.latestOpen(request.params.id) ?? null);
+  });
 
   router.post("/documents/:id/proposals", async (request, response) => {
     const room = rooms.get(request.params.id);
@@ -23,9 +31,14 @@ export function proposalRoutes(rooms: Rooms, ai: AiProvider): Router {
       response.status(400).json({ error: "INVALID_REQUEST" });
       return;
     }
+    const { replaces } = body.data;
+    if (replaces !== undefined && proposals.get(replaces)?.documentId !== room.id) {
+      response.status(404).json({ error: "UNKNOWN_PROPOSAL" });
+      return;
+    }
     try {
       const proposal = await createProposal(room.id, room.doc, ai, body.data);
-      proposals.set(proposal.id, proposal);
+      proposals.save(proposal);
       response.status(201).json(proposal);
     } catch (error) {
       if (error instanceof UnknownBlockError) {
@@ -52,8 +65,11 @@ export function proposalRoutes(rooms: Rooms, ai: AiProvider): Router {
       return;
     }
     const edit = createMergeEdit(proposal, room.doc);
-    room.journal.append(edit); // Persist before anyone sees it.
-    proposals.set(proposal.id, { ...proposal, status: "merged" });
+    // Persist both, or neither, before anyone sees the change.
+    storage.transaction(() => {
+      room.journal.append(edit);
+      proposals.setStatus(proposal.id, "merged");
+    });
     Y.applyUpdate(room.doc, edit);
     broadcast(room, { type: "SERVER_UPDATE", update: toBase64(edit) });
     response.json(decision);
@@ -69,7 +85,7 @@ export function proposalRoutes(rooms: Rooms, ai: AiProvider): Router {
       response.status(409).json({ error: "NOT_OPEN" });
       return;
     }
-    proposals.set(proposal.id, { ...proposal, status: "rejected" });
+    proposals.setStatus(proposal.id, "rejected");
     response.json({ status: "rejected" });
   });
 

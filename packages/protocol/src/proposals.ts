@@ -7,6 +7,8 @@ export const CreateProposalRequest = z.object({
   instruction: z.string().trim().min(1).max(1000),
   targetBlockId: z.string(),
   sourceBlockIds: z.array(z.string()).max(50),
+  /** The earlier suggestion this one is another try at. */
+  replaces: z.string().optional(),
 });
 export type CreateProposalRequest = z.infer<typeof CreateProposalRequest>;
 
@@ -16,4 +18,5 @@ export type Proposal = ProposalForValidation & {
   readonly instruction: string;
   readonly model: string;
   readonly createdAt: string;
+  readonly replaces?: string;
 };

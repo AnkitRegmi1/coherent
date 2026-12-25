@@ -90,7 +90,7 @@ function handleMessage(window: WebSocket, message: ClientMessage) {
 const app = express();
 app.use(express.json());
 app.use("/api", documentRoutes(storage));
-app.use("/api", proposalRoutes(rooms, createFakeAi()));
+app.use("/api", proposalRoutes(rooms, storage, createFakeAi()));
 const httpServer = createServer(app);
 
 const server = new WebSocketServer({

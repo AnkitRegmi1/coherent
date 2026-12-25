@@ -33,6 +33,7 @@ export function AiPanel({ blocks, selected, connected, suggestion }: Props) {
       instruction: ownWords.trim() || readyMade,
       targetBlockId: state.targetId,
       sourceBlockIds: state.sourceIds,
+      ...(state.replaces && { replaces: state.replaces }),
     });
   }
 

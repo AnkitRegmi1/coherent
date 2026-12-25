@@ -53,6 +53,7 @@ export async function createProposal(
     instruction: request.instruction,
     model: ai.model,
     createdAt: new Date().toISOString(),
+    ...(request.replaces !== undefined && { replaces: request.replaces }),
     readSet,
     writeSet,
     operations: [{ kind: "replaceBlockText", blockId: target.id, newText }],

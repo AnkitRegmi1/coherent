@@ -17,7 +17,6 @@ test("marks the block that changed when a suggestion is blocked", () => {
   const marks = threadMarks(
     {
       step: "blocked",
-      request: { instruction: "x", targetBlockId: "summary", sourceBlockIds: ["date"] },
       proposal: {
         id: "p", documentId: "d", status: "open", instruction: "x", model: "m", createdAt: "",
         readSet: [note("summary"), note("date")], writeSet: [note("summary")], operations: [],
