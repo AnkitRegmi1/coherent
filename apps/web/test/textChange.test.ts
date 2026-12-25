@@ -1,5 +1,6 @@
+import { findTextChange } from "@coherent/protocol";
 import { expect, test } from "vitest";
-import { findTextChange, moveCursor } from "../src/editor/textChange.ts";
+import { moveCursor } from "../src/editor/textChange.ts";
 
 function apply(before: string, after: string) {
   const { index, deleteCount, insert } = findTextChange(before, after);

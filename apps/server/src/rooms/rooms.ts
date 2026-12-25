@@ -1,4 +1,9 @@
-import { addBlock, seedDocument, type Person } from "@coherent/protocol";
+import {
+  addBlock,
+  seedDocument,
+  type Person,
+  type ServerMessage,
+} from "@coherent/protocol";
 import { randomUUID } from "node:crypto";
 import type { WebSocket } from "ws";
 import * as Y from "yjs";
@@ -19,6 +24,14 @@ export type Room = {
 };
 
 export type Rooms = { get: (documentId: string) => Room | undefined };
+
+export function send(window: WebSocket, message: ServerMessage): void {
+  window.send(JSON.stringify(message));
+}
+
+export function broadcast(room: Room, message: ServerMessage): void {
+  for (const window of room.windows) send(window, message);
+}
 
 export function createRooms(storage: Storage): Rooms {
   const open = new Map<string, Room>();

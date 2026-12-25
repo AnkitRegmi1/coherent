@@ -160,7 +160,7 @@ export function DocumentPage({ info, myName, onRename }: Props) {
                     />
                   )}
                 </div>
-                {(state.step === "ready" || state.step === "checked") &&
+                {(state.step === "ready" || state.step === "blocked") &&
                   state.proposal.writeSet[0]?.blockId === id && (
                     <InlineSuggestion state={state} connected={connected} suggestion={suggestion} />
                   )}

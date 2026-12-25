@@ -7,6 +7,7 @@ export function threadMarks(state: SuggestionState, blockIds: string[]): Map<str
   const marks = new Map<string, Mark>();
   switch (state.step) {
     case "writing":
+    case "accepted":
       return marks;
     case "choosing":
       for (const id of blockIds) marks.set(id, state.sourceIds.includes(id) ? "read" : "unused");
@@ -18,11 +19,11 @@ export function threadMarks(state: SuggestionState, blockIds: string[]): Map<str
       marks.set(state.request.targetBlockId, "target");
       return marks;
     case "ready":
-    case "checked":
+    case "blocked":
       for (const note of state.proposal.readSet) marks.set(note.blockId, "read");
       for (const note of state.proposal.writeSet) marks.set(note.blockId, "target");
-      if (state.step === "checked" && !state.decision.safe) {
-        for (const conflict of state.decision.conflicts) {
+      if (state.step === "blocked") {
+        for (const conflict of state.conflicts) {
           if ("blockId" in conflict) marks.set(conflict.blockId, "changed");
         }
       }

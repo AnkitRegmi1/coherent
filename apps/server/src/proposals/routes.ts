@@ -1,9 +1,11 @@
-import { CreateProposalRequest, type Proposal } from "@coherent/protocol";
+import { CreateProposalRequest, toBase64, type Proposal } from "@coherent/protocol";
 import { Router } from "express";
+import * as Y from "yjs";
 import type { AiProvider } from "../ai/provider.ts";
-import type { Rooms } from "../rooms/rooms.ts";
+import { broadcast, type Rooms } from "../rooms/rooms.ts";
 import { checkProposal } from "./checkProposal.ts";
 import { createProposal, UnknownBlockError } from "./createProposal.ts";
+import { createMergeEdit } from "./mergeProposal.ts";
 
 export function proposalRoutes(rooms: Rooms, ai: AiProvider): Router {
   const router = Router();
@@ -42,8 +44,19 @@ export function proposalRoutes(rooms: Rooms, ai: AiProvider): Router {
       response.status(404).json({ error: "UNKNOWN_PROPOSAL" });
       return;
     }
+    // Must stay synchronous until the edit is saved, so that no other update
+    // can land between validation and the write.
     const decision = checkProposal(proposal, room.id, room.doc);
-    response.status(decision.safe ? 200 : 409).json(decision);
+    if (!decision.safe) {
+        response.status(409).json(decision);
+      return;
+    }
+    const edit = createMergeEdit(proposal, room.doc);
+    room.journal.append(edit); // Persist before anyone sees it.
+    proposals.set(proposal.id, { ...proposal, status: "merged" });
+    Y.applyUpdate(room.doc, edit);
+    broadcast(room, { type: "SERVER_UPDATE", update: toBase64(edit) });
+    response.json(decision);
   });
 
   router.post("/proposals/:id/reject", (request, response) => {

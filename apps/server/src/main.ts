@@ -2,7 +2,6 @@ import {
   ClientMessage,
   fromBase64,
   toBase64,
-  type ServerMessage,
 } from "@coherent/protocol";
 import express from "express";
 import { randomUUID } from "node:crypto";
@@ -14,7 +13,7 @@ import { createFakeAi } from "./ai/provider.ts";
 import { documentRoutes } from "./documents/routes.ts";
 import { openStorage } from "./persistence/journal.ts";
 import { proposalRoutes } from "./proposals/routes.ts";
-import { createRooms, type Room } from "./rooms/rooms.ts";
+import { createRooms, send, type Room } from "./rooms/rooms.ts";
 
 const PORT = 3001;
 const ALLOWED_ORIGINS = ["http://localhost:5180", "http://127.0.0.1:5180"];
@@ -27,10 +26,6 @@ const rooms = createRooms(storage);
 
 // Which room each browser window is in.
 const roomOf = new Map<WebSocket, Room>();
-
-function send(window: WebSocket, message: ServerMessage) {
-  window.send(JSON.stringify(message));
-}
 
 function readMessage(data: RawData): ClientMessage | undefined {
   try {

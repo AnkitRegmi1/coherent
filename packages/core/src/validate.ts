@@ -22,6 +22,19 @@ export function validate(
     return { safe: false, conflicts: [{ code: "NOT_OPEN", status: proposal.status }]};
     
   }
+  // A suggestion may only change the blocks it was made for.
+  const targets = new Set(proposal.writeSet.map((note) => note.blockId));
+  const staysOnTarget = proposal.operations.every((operation) => targets.has(operation.blockId));
+  if (proposal.operations.length === 0 || !staysOnTarget) {
+    return {
+      safe: false,
+      conflicts: [{
+        code: "INVALID_OPERATION",
+        message: "This suggestion tries to change something it was not made for.",
+      }],
+    };
+  }
+
   const conflicts : MergeConflict[] = [];
   for(const note of proposal.readSet) {
     const isTarget = proposal.writeSet.some((target)=> target.blockId === note.blockId )

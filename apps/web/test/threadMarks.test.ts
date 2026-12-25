@@ -16,16 +16,13 @@ test("marks the block that changed when a suggestion is blocked", () => {
   const note = (blockId: string) => ({ blockId, hash: "h", textAtRead: "old" });
   const marks = threadMarks(
     {
-      step: "checked",
+      step: "blocked",
       request: { instruction: "x", targetBlockId: "summary", sourceBlockIds: ["date"] },
       proposal: {
         id: "p", documentId: "d", status: "open", instruction: "x", model: "m", createdAt: "",
         readSet: [note("summary"), note("date")], writeSet: [note("summary")], operations: [],
       },
-      decision: {
-        safe: false,
-        conflicts: [{ code: "DEPENDENCY_CHANGED", blockId: "date", previousText: "old", currentText: "new" }],
-      },
+      conflicts: [{ code: "DEPENDENCY_CHANGED", blockId: "date", previousText: "old", currentText: "new" }],
     },
     ids,
   );

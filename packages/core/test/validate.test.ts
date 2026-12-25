@@ -230,3 +230,20 @@ test("blocks a proposal made for a different document", () => {
     conflicts: [{ code: "WRONG_DOCUMENT" }],
   });
 });
+
+test("blocks a suggestion that would change a block it was not made for", () => {
+  const proposal: ProposalForValidation = {
+    documentId: "demo",
+    status: "open",
+    readSet: [fingerprint(requirements), fingerprint(summary)],
+    writeSet: [fingerprint(summary)],
+    operations: [
+      { kind: "replaceBlockText", blockId: "requirements", newText: "Launch date: May 5" },
+    ],
+  };
+  const current = { documentId: "demo", blocks: [requirements, summary] };
+  const blocked = { safe: false, conflicts: [{ code: "INVALID_OPERATION" }] };
+
+  expect(validate(proposal, current)).toMatchObject(blocked);
+  expect(validate({ ...proposal, operations: [] }, current)).toMatchObject(blocked);
+});
